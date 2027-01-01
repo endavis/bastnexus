@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798840995589,
+  "lastUpdate": 1798841547995,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -291,6 +291,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.4674853438074972e-7",
             "extra": "mean: 1.6292682168716905 usec\nrounds: 63927"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e56b8ff8d48645b0c4bbf601f5f7781796e299ba",
+          "message": "feat: sync stores in the background and on a schedule (merges PR #15, addresses #14)\n\nfeat: sync stores in the background and on a schedule (#14)\n\n- Sync every account 6 hours after its last sync, or 1 hour after a\n  failed one; an interrupted sync runs again after a restart\n- Connecting and the Sync button return at once, and the Stores page\n  shows when a sync is running\n- Record the decision to do without a job queue for now\n\nAddresses #14\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T22:11:55Z",
+          "tree_id": "fc2c08483790dad88396a66f26ebbbf6b4cdff0a",
+          "url": "https://github.com/endavis/bastnexus/commit/e56b8ff8d48645b0c4bbf601f5f7781796e299ba"
+        },
+        "date": 1798841547627,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4747162.824502087,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8861415288909316e-8",
+            "extra": "mean: 210.65213833378178 nsec\nrounds: 48636"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 821832.6372352577,
+            "unit": "iter/sec",
+            "range": "stddev: 1.207202127505763e-7",
+            "extra": "mean: 1.216792756447491 usec\nrounds: 84696"
           }
         ]
       }
