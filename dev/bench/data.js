@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798836064852,
+  "lastUpdate": 1798836929138,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -59,6 +59,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.1152840053487127e-7",
             "extra": "mean: 2.107335234034686 usec\nrounds: 49245"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9ed2cd0c9029426be9f46cf55998287117396988",
+          "message": "chore: move to Python 3.15 and publish to GitHub instead of PyPI (merges PR #5, addresses #4)\n\nchore: move to Python 3.15 and publish to GitHub instead of PyPI (#4)\n\n- Support Python 3.15 only, and refresh uv.lock\n- Use Node.js 26 in the container and CI\n- Publish the container image and Helm chart to GHCR, and attach the\n  Python package to the GitHub release\n- Remove the TestPyPI workflow and the PyPI steps\n- Stop Dependabot from proposing Python versions or Node.js majors for\n  the container\n\nAddresses #4\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T20:54:53Z",
+          "tree_id": "d0881a39dea227f00326024a1922f54ace9c763e",
+          "url": "https://github.com/endavis/bastnexus/commit/9ed2cd0c9029426be9f46cf55998287117396988"
+        },
+        "date": 1798836928530,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7156016.050128152,
+            "unit": "iter/sec",
+            "range": "stddev: 2.2393138253179155e-8",
+            "extra": "mean: 139.74255968613872 nsec\nrounds: 73552"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7083131.625815441,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3508422882149935e-8",
+            "extra": "mean: 141.180490894079 nsec\nrounds: 72276"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5328581.911413498,
+            "unit": "iter/sec",
+            "range": "stddev: 1.662094265447469e-8",
+            "extra": "mean: 187.66719112604062 nsec\nrounds: 54577"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2565627.264371601,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6316569144965915e-7",
+            "extra": "mean: 389.7682309066551 nsec\nrounds: 199641"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 458439.60150047275,
+            "unit": "iter/sec",
+            "range": "stddev: 2.0671183644678438e-7",
+            "extra": "mean: 2.1813124274757243 usec\nrounds: 47017"
           }
         ]
       }
