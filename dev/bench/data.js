@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798844237522,
+  "lastUpdate": 1798845164045,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -405,6 +405,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 7.029146061526358e-8",
             "extra": "mean: 1.1045486659431198 usec\nrounds: 92200"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "073c5656264fcbb3c585ab79a5c14eb8a33e1496",
+          "message": "feat: show a game from several stores once (merges PR #21, addresses #20)\n\nfeat: show a game from several stores once (#20)\n\n- Join games from different stores when their titles have the same\n  letters and digits; in doubt, they stay apart\n- Match each entry once, so syncs never undo what an admin changed\n- Admins can join and separate games from the library page\n- The library has one row per game, with a button for each store\n\nAddresses #20\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T23:12:11Z",
+          "tree_id": "70ce98b23f284b98328f985fd7c32711867b8da7",
+          "url": "https://github.com/endavis/bastnexus/commit/073c5656264fcbb3c585ab79a5c14eb8a33e1496"
+        },
+        "date": 1798845163507,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3571874.014209246,
+            "unit": "iter/sec",
+            "range": "stddev: 3.523007959308476e-8",
+            "extra": "mean: 279.96508164115176 nsec\nrounds: 190913"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 609975.9221978285,
+            "unit": "iter/sec",
+            "range": "stddev: 3.713677423386361e-7",
+            "extra": "mean: 1.6394089727293828 usec\nrounds: 63080"
           }
         ]
       }
