@@ -58,12 +58,20 @@ export interface Entry {
 export interface Game {
   id: string;
   title: string;
+  /** Like "2007-08-21". This and the next two are empty if IGDB isn't set up. */
+  released: string | null;
+  genres: string[];
+  summary: string;
   entries: Entry[];
 }
 
 export interface ServerSettings {
   can_store_secrets: boolean;
   steam_key_set: boolean;
+  igdb_set: boolean;
+  igdb_problem: string | null;
+  igdb_found: number;
+  igdb_total: number;
 }
 
 /** Calls the server. A failure becomes an Error whose message can be shown. */

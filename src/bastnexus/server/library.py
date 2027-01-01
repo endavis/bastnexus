@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,7 +12,7 @@ from sqlalchemy import func, or_, select
 
 from bastnexus.server import matching
 from bastnexus.server.database import Database
-from bastnexus.server.models import Game, Store, StoreAccount, StoreCopy, StoreGame, User
+from bastnexus.server.models import Game, IgdbGame, Store, StoreAccount, StoreCopy, StoreGame, User
 from bastnexus.server.sessions import CurrentSession, require_admin
 from bastnexus.server.stores import epic, gog
 
@@ -48,6 +48,10 @@ class GameInfo(BaseModel):
 
     id: UUID
     title: str
+    released: date | None
+    genres: list[str]
+    summary: str
+    """These three are empty when IGDB isn't set up, or doesn't know the game."""
     entries: list[Entry]
 
 
@@ -69,14 +73,28 @@ def _launch_url(game: StoreGame) -> str | None:
             return None
 
 
+def _info(game_id: UUID, entries: list[Entry], known: dict[UUID, IgdbGame | None]) -> GameInfo:
+    """Describe a game by what the viewer may see of it."""
+    details = next((found for entry in entries if (found := known[entry.id])), None)
+    return GameInfo(
+        id=game_id,
+        title=entries[0].title,
+        released=details.released if details else None,
+        genres=details.genres if details else [],
+        summary=details.summary if details else "",
+        entries=entries,
+    )
+
+
 @router.get("")
 async def list_games(session: CurrentSession, database: Database) -> list[GameInfo]:
     """List your games, and those that others in the household don't keep private."""
     mine = StoreAccount.user_id == session.user_id
     shared = StoreAccount.is_private.is_(False) & StoreCopy.removed_at.is_(None)
     rows = await database.execute(
-        select(Game.id, StoreGame, StoreCopy, User.id, User.username)
+        select(Game.id, StoreGame, StoreCopy, User.id, User.username, IgdbGame)
         .join(StoreGame, StoreGame.game_id == Game.id)
+        .outerjoin(IgdbGame, IgdbGame.id == StoreGame.igdb_id)
         .join(StoreCopy, StoreCopy.game_id == StoreGame.id)
         .join(StoreAccount, StoreAccount.id == StoreCopy.account_id)
         .join(User, User.id == StoreAccount.user_id)
@@ -85,7 +103,8 @@ async def list_games(session: CurrentSession, database: Database) -> list[GameIn
     )
     entries: dict[UUID, Entry] = {}
     games: defaultdict[UUID, list[Entry]] = defaultdict(list)
-    for game_id, store_game, copy, owner_id, owner in rows:
+    known: dict[UUID, IgdbGame | None] = {}
+    for game_id, store_game, copy, owner_id, owner, igdb_game in rows:
         entry = entries.get(store_game.id)
         if entry is None:
             entry = entries[store_game.id] = Entry(
@@ -96,6 +115,7 @@ async def list_games(session: CurrentSession, database: Database) -> list[GameIn
                 copies=[],
             )
             games[game_id].append(entry)
+            known[entry.id] = igdb_game
         is_mine = owner_id == session.user_id
         removed = copy.removed_at is not None
         entry.copies.append(
@@ -113,7 +133,7 @@ async def list_games(session: CurrentSession, database: Database) -> list[GameIn
     for found in games.values():
         found.sort(key=lambda entry: (order.index(entry.store), entry.title, entry.id))
     return sorted(
-        (GameInfo(id=id_, title=found[0].title, entries=found) for id_, found in games.items()),
+        (_info(id_, found, known) for id_, found in games.items()),
         key=lambda game: (game.title.casefold(), game.id),
     )
 

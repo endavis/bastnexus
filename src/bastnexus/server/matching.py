@@ -82,10 +82,46 @@ async def join(database: AsyncSession, game_id: UUID, other_id: UUID) -> bool:
     if len(found.all()) != 2:
         return False
     await database.execute(
-        update(StoreGame).where(StoreGame.game_id == other_id).values(game_id=game_id)
+        update(StoreGame)
+        .where(StoreGame.game_id.in_([game_id, other_id]))
+        .values(game_id=game_id, separated=False)
     )
     await database.execute(delete(Game).where(Game.id == other_id))
     return True
+
+
+async def join_same(database: AsyncSession) -> None:
+    """Join games from different stores that are the same one in IGDB. The caller commits.
+
+    Leaves alone what an admin separated, and never puts two entries of one store together.
+    """
+    await lock(database, Lock.GAMES)
+    rows = await database.execute(
+        select(Game.id, StoreGame.store, StoreGame.igdb_id, StoreGame.separated)
+        .join(StoreGame, StoreGame.game_id == Game.id)
+        .order_by(StoreGame.id)
+    )
+    stores: defaultdict[UUID, list[Store]] = defaultdict(list)
+    same: defaultdict[int, list[UUID]] = defaultdict(list)
+    for game_id, store, igdb_id, separated in rows:
+        stores[game_id].append(store)
+        if igdb_id is not None and not separated and game_id not in same[igdb_id]:
+            same[igdb_id].append(game_id)
+    moved: dict[UUID, UUID] = {}
+    """Where games went that were joined with another."""
+    for found in same.values():
+        game_ids = list(dict.fromkeys(moved.get(game_id, game_id) for game_id in found))
+        together = [store for game_id in game_ids for store in stores[game_id]]
+        if len(game_ids) < 2 or len(together) > len(set(together)):
+            continue
+        first, *others = game_ids
+        await database.execute(
+            update(StoreGame).where(StoreGame.game_id.in_(others)).values(game_id=first)
+        )
+        await database.execute(delete(Game).where(Game.id.in_(others)))
+        stores[first] = together
+        moved = {old: first if new in others else new for old, new in moved.items()}
+        moved |= dict.fromkeys(others, first)
 
 
 async def separate(database: AsyncSession, store_game_id: UUID) -> bool:
@@ -100,4 +136,5 @@ async def separate(database: AsyncSession, store_game_id: UUID) -> bool:
         database.add(game)
         await database.flush()
         entry.game_id = game.id
+        entry.separated = True
     return True

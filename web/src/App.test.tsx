@@ -209,6 +209,9 @@ test("changing your password sends both and empties the form", async () => {
 const portal: Game = {
   id: "g1",
   title: "Portal",
+  released: null,
+  genres: [],
+  summary: "",
   entries: [
     {
       id: "e1",
@@ -350,7 +353,14 @@ test("shows how connecting Steam went, once", async () => {
 
 test("an admin saves and removes the Steam key", async () => {
   session.user = eric;
-  const settings = { can_store_secrets: false, steam_key_set: false };
+  const settings = {
+    can_store_secrets: false,
+    steam_key_set: false,
+    igdb_set: false,
+    igdb_problem: null as string | null,
+    igdb_found: 0,
+    igdb_total: 0,
+  };
   answers["GET /settings"] = () => Response.json(settings);
   answers["PUT /settings/steam-key"] = () => {
     settings.steam_key_set = true;
@@ -466,4 +476,57 @@ test("members can't change matches", async () => {
 
   await screen.findByText("Portal");
   expect(screen.queryByText("Fix match")).toBeNull();
+});
+
+test("an admin sets up IGDB and sees what goes wrong", async () => {
+  session.user = eric;
+  const settings = {
+    can_store_secrets: true,
+    steam_key_set: true,
+    igdb_set: false,
+    igdb_problem: null as string | null,
+    igdb_found: 0,
+    igdb_total: 1512,
+  };
+  answers["GET /settings"] = () => Response.json(settings);
+  answers["PUT /settings/igdb"] = () => {
+    settings.igdb_set = true;
+    settings.igdb_found = 1400;
+    settings.igdb_problem = "IGDB can't be reached";
+    return new Response(null, { status: 204 });
+  };
+  renderApp();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+  await screen.findByText("IGDB is not set up.");
+  fireEvent.change(screen.getByLabelText("Client ID"), {
+    target: { value: "app" },
+  });
+  fireEvent.change(screen.getByLabelText("Client secret"), {
+    target: { value: "hush" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save IGDB app" }));
+
+  await screen.findByText(/It knows 1,400 of 1,512 store entries/);
+  await screen.findByText(/IGDB can't be reached/);
+  expect(call("PUT /settings/igdb")?.body).toEqual({
+    client_id: "app",
+    client_secret: "hush",
+  });
+});
+
+test("the library shows what IGDB knows", async () => {
+  session.user = sam;
+  const known = {
+    ...portal,
+    released: "2007-10-10",
+    genres: ["Puzzle", "Shooter"],
+    summary: "Think with portals.",
+  };
+  answers["GET /library"] = () => Response.json([known]);
+  renderApp();
+
+  await screen.findByText("2007, Puzzle, Shooter");
+  expect(screen.getByLabelText("About Portal")).toBeTruthy();
+  expect(screen.getByText("IGDB.com")).toBeTruthy();
 });

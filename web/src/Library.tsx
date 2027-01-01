@@ -56,6 +56,25 @@ function EntryRow({ entry, title }: { entry: Entry; title: string }) {
   );
 }
 
+function Details({ game }: { game: Game }) {
+  const facts = [game.released?.slice(0, 4), ...game.genres].filter(Boolean);
+  return (
+    <>
+      {facts.length > 0 && (
+        <div>
+          <small>{facts.join(", ")}</small>
+        </div>
+      )}
+      {game.summary && (
+        <details>
+          <summary aria-label={`About ${game.title}`}>About</summary>
+          <p>{game.summary}</p>
+        </details>
+      )}
+    </>
+  );
+}
+
 /** What an admin can do about a game that was matched wrongly, or not at all. */
 function FixMatch({
   game,
@@ -175,6 +194,7 @@ export function Library({ isAdmin }: { isAdmin: boolean }) {
             {games.map((game) => (
               <li key={game.id}>
                 <strong>{game.title}</strong>
+                <Details game={game} />
                 {game.entries.map((entry) => (
                   <EntryRow key={entry.id} entry={entry} title={game.title} />
                 ))}
@@ -184,6 +204,14 @@ export function Library({ isAdmin }: { isAdmin: boolean }) {
               </li>
             ))}
           </ul>
+          {data.some((game) => game.released || game.summary) && (
+            <small>
+              Game details from{" "}
+              <a href="https://www.igdb.com" target="_blank" rel="noreferrer">
+                IGDB.com
+              </a>
+            </small>
+          )}
         </>
       )}
     </section>

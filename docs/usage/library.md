@@ -18,6 +18,8 @@ Each game has a button for every store where you own it. Games that only someone
 
 A game that you own in several stores is listed once, if its titles are the same. Capitals, accents, spaces, punctuation and signs such as ™ don't matter, but every word does: "Dark Souls" and "Dark Souls: Remastered" stay separate.
 
+With [IGDB](igdb.md) set up, games that stores name differently are joined as well.
+
 In doubt, games stay separate too, for example when one store sells two games with the same title.
 
 ## Fix a match

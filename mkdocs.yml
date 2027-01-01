@@ -110,6 +110,7 @@ nav:
   - Usage:
       - Accounts: usage/accounts.md
       - Library: usage/library.md
+      - IGDB: usage/igdb.md
       - Steam: usage/steam.md
       - Epic: usage/epic.md
       - GOG: usage/gog.md

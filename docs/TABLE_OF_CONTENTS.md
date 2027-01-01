@@ -16,6 +16,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Epic](usage/epic.md) - Connecting an Epic Games account, and what to do when Epic signs BastNexus out
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [GOG](usage/gog.md) - Connecting a GOG account, and why its games need one more click
+- [IGDB](usage/igdb.md) - Adding release years, genres and summaries, and better matching, with IGDB
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
 - [Library](usage/library.md) - Finding and starting games, and what to do when a game is matched wrongly
 - [Steam](usage/steam.md) - Setting up Steam, connecting an account, and who sees which games
@@ -167,6 +168,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [First 5 Minutes with an AI Agent](development/ai/first-5-minutes.md) - Narrative walkthrough of the AI agent workflow from issue to merge
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [GOG](usage/gog.md) - Connecting a GOG account, and why its games need one more click
+- [IGDB](usage/igdb.md) - Adding release years, genres and summaries, and better matching, with IGDB
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
 - [Library](usage/library.md) - Finding and starting games, and what to do when a game is matched wrongly

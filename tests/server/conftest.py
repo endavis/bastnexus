@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 import os
+import re
 import time
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -305,9 +307,78 @@ def gog() -> FakeGog:
     return FakeGog()
 
 
+class FakeIgdb:
+    """A stand-in for Twitch's sign-in and IGDB. Tests change what it knows."""
+
+    def __init__(self) -> None:
+        self.games: dict[int, dict[str, Any]] = {}
+        self.external: list[tuple[int, str, int]] = []
+        """A store's number, its ID for a game, and the game."""
+        self.secret = "igdbsecret"
+        self.token = ""
+        self.queries: list[str] = []
+        self.searched: list[str] = []
+        self.status = 200
+        self.refuses = ""
+        """Answers questions with this text in them like one it doesn't understand."""
+        self._tokens = 0
+
+    def add(self, number: int, name: str, *external: tuple[int, str], **more: object) -> None:
+        """Add a game and the stores that sell it."""
+        sold = [{"id": 1, "external_game_source": source} for source, _ in external]
+        self.games[number] = {"id": number, "name": name, "external_games": sold, **more}
+        self.external += [(source, uid, number) for source, uid in external]
+
+    @staticmethod
+    def _words(game: dict[str, Any]) -> set[str]:
+        others = [other["name"] for other in game.get("alternative_names", [])]
+        return set(re.findall(r"\w+", " ".join([game["name"], *others]).lower()))
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        """Answer the server."""
+        body = request.content.decode()
+        if request.url.path == "/oauth2/token":
+            if dict(parse_qsl(body))["client_secret"] != self.secret:
+                return httpx2.Response(403, json={"message": "invalid client secret"})
+            self._tokens += 1
+            self.token = f"token{self._tokens}"
+            return httpx2.Response(200, json={"access_token": self.token, "expires_in": 5000000})
+        if request.headers["Authorization"] != f"Bearer {self.token}":
+            return httpx2.Response(401, json={})
+        self.queries.append(body)
+        if self.status != 200:
+            return httpx2.Response(self.status, json={})
+        if self.refuses and self.refuses in body:
+            return httpx2.Response(400, json=[{"title": "Syntax Error"}])
+        if request.url.path == "/v4/external_games":
+            source = int(re.findall(r"external_game_source = (\d+)", body)[0])
+            uids = re.findall(r'"([^"]*)"', body)
+            found = [
+                {"id": 1, "uid": uid, "game": self.games[number]}
+                for at, uid, number in self.external
+                if at == source and uid in uids
+            ]
+            return httpx2.Response(200, json=found)
+        if searched := re.match('search "([^"]*)"', body):
+            self.searched.append(searched[1])
+            words = set(re.findall(r"\w+", searched[1].lower()))
+            return httpx2.Response(
+                200, json=[game for game in self.games.values() if words & self._words(game)]
+            )
+        names = {name.lower() for name in re.findall(r'name ~ "([^"]*)"', body)}
+        matching = [game for game in self.games.values() if game["name"].lower() in names]
+        return httpx2.Response(200, json=matching)
+
+
+@pytest.fixture
+def igdb() -> FakeIgdb:
+    """IGDB, as the server sees it."""
+    return FakeIgdb()
+
+
 @pytest.fixture
 def server(
-    empty_database: Settings, steam: FakeSteam, epic: FakeEpic, gog: FakeGog
+    empty_database: Settings, steam: FakeSteam, epic: FakeEpic, gog: FakeGog, igdb: FakeIgdb
 ) -> Iterator[TestClient]:
     """A new server without accounts, seen from a browser."""
     settings = empty_database.model_copy(update={"secret_key": SecretStr(SECRET_KEY)})
@@ -318,6 +389,8 @@ def server(
                 return epic.handle(request)
             case "gog":
                 return gog.handle(request)
+            case "twitch" | "igdb":
+                return igdb.handle(request)
             case _:
                 return steam.handle(request)
 
@@ -360,3 +433,63 @@ def sam(admin: TestClient, browser: Callable[[], TestClient]) -> TestClient:
     client = browser()
     assert client.post("/api/v1/auth/login", json=body).status_code == 200
     return client
+
+
+class Stores:
+    """The admin's three accounts."""
+
+    def __init__(self, client: TestClient, steam: FakeSteam, epic: FakeEpic, gog: FakeGog) -> None:
+        self.client, self.fakes = client, (steam, epic, gog)
+        self._ids = itertools.count(1)
+
+    def own(self, store: str, *titles: str) -> None:
+        """Buy games."""
+        steam, epic, gog = self.fakes
+        for title in titles:
+            number = next(self._ids)
+            match store:
+                case "steam":
+                    games = steam.libraries.setdefault(ERIC_ON_STEAM, [])
+                    games.append({"appid": number, "name": title, "playtime_forever": 1})
+                case "epic":
+                    epic.own(f"item{number}", title)
+                case "gog":
+                    gog.products.append({"id": number, "title": title})
+
+    def sync(self, *stores: str) -> None:
+        """Sync stores one after the other, connecting them first if needed."""
+        for store in stores:
+            accounts = self.client.get("/api/v1/stores").json()["accounts"]
+            account = next((found for found in accounts if found["store"] == store), None)
+            if account:
+                path = f"/api/v1/stores/accounts/{account['id']}/sync"
+                assert self.client.post(path).status_code == 202
+            elif store == "steam":
+                self._connect_steam()
+            else:
+                pasted = {"epic": self.fakes[1].code, "gog": self.fakes[2].code}[store]
+                path = f"/api/v1/stores/{store}/connect"
+                assert self.client.post(path, json={"pasted": pasted}).status_code == 202
+            wait_for_syncs(self.client)
+        for account in self.client.get("/api/v1/stores").json()["accounts"]:
+            assert account["sync_error"] is None
+
+    def _connect_steam(self) -> None:
+        self.client.put("/api/v1/settings/steam-key", json={"key": STEAM_KEY})
+        origin = {"Origin": "http://testserver"}
+        url = self.client.post("/api/v1/stores/steam/sign-in", headers=origin).json()["url"]
+        self.client.get(self.fakes[0].sign_in(url, ERIC_ON_STEAM), follow_redirects=False)
+
+    def games(self) -> list[dict[str, Any]]:
+        """Return the library."""
+        games: list[dict[str, Any]] = self.client.get("/api/v1/library").json()
+        return games
+
+    def groups(self) -> list[list[str]]:
+        """Return the stores of each game, in the library's order."""
+        return [[entry["store"] for entry in game["entries"]] for game in self.games()]
+
+
+@pytest.fixture
+def stores(admin: TestClient, steam: FakeSteam, epic: FakeEpic, gog: FakeGog) -> Stores:
+    return Stores(admin, steam, epic, gog)

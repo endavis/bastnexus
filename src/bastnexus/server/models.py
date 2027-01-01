@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID, uuid7
 
@@ -13,10 +13,12 @@ from sqlalchemy import (
     Index,
     LargeBinary,
     MetaData,
+    String,
     UniqueConstraint,
     false,
     func,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -134,6 +136,18 @@ class Game(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
 
 
+class IgdbGame(Base):
+    """What IGDB says about a game. Its IDs are IGDB's."""
+
+    __tablename__ = "igdb_games"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    name: Mapped[str]
+    summary: Mapped[str]
+    released: Mapped[date | None]
+    genres: Mapped[list[str]] = mapped_column(ARRAY(String))
+
+
 class StoreGame(Base):
     """A game as one store sells it, shared by everyone who owns it there."""
 
@@ -148,6 +162,10 @@ class StoreGame(Base):
     """Empty only until it is matched, which happens in the same transaction."""
     match_key: Mapped[str | None] = mapped_column(index=True)
     """The title when it was matched, reduced to what has to be the same."""
+    separated: Mapped[bool] = mapped_column(default=False, server_default=false())
+    """An admin made this a game of its own, so it is never joined automatically."""
+    igdb_id: Mapped[int | None] = mapped_column(ForeignKey("igdb_games.id"), index=True)
+    igdb_tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class StoreCopy(Base):
