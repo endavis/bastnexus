@@ -2,8 +2,7 @@
 
 Each test pulls a ``run:`` or ``github-script`` body out of the workflow and executes it
 with bash or node: the ``ci.yml`` matrix script, the ``dependabot-blocked-label.yml``
-steps (with a fake ``gh`` on ``PATH``), the ``breaking-change-detection.yml`` griffe step
-(against a scratch git repository) and its comment script (with a mocked ``github``).
+steps (with a fake ``gh`` on ``PATH``).
 Structural tests cover the pins and the SBOM step.
 
 Reads only ``.github/``, ``pyproject.toml`` and scratch directories, so it ships downstream.
@@ -18,7 +17,6 @@ import shutil
 import subprocess
 import sys
 import textwrap
-import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -34,8 +32,6 @@ posix_only = pytest.mark.skipif(
     sys.platform == "win32" or BASH is None,
     reason="runs the workflow's bash script with a POSIX shell and fake executables",
 )
-
-SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _workflow(name: str) -> dict[Any, Any]:
@@ -66,15 +62,6 @@ def _run_bash(
         encoding="utf-8",
         check=False,
         cwd=tmp_path,
-    )
-
-
-def _git(repo: Path, *args: str) -> None:
-    subprocess.run(
-        ["git", "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@t", *args],
-        cwd=repo,
-        check=True,
-        capture_output=True,
     )
 
 
@@ -351,236 +338,6 @@ def test_comment_does_not_claim_a_step_that_failed(
     assert "<!-- dependabot-automerge:status -->" in body
 
 
-# --- breaking-change-detection.yml: griffe step ----------------------------
-
-GRIFFE = shutil.which("griffe")
-
-
-def _griffe_repo(tmp_path: Path, package: str, *, breaking: bool) -> Path:
-    """A git repo whose ``origin/main`` ref holds f(a, b) and whose HEAD holds the change."""
-    repo = tmp_path / "repo"
-    pkg = repo / "src" / package
-    pkg.mkdir(parents=True)
-    (pkg / "__init__.py").write_text("def f(a, b): ...\n", encoding="utf-8")
-    _git(repo, "init", "-q", "-b", "main")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "base")
-    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-    body = "def f(a): ...\n" if breaking else "def f(a, b): ...\ndef g(): ...\n"
-    (pkg / "__init__.py").write_text(body, encoding="utf-8")
-    _git(repo, "commit", "-qam", "change")
-    return repo
-
-
-def _fake_uv(tmp_path: Path) -> Path:
-    """A ``uv`` that runs the griffe on PATH for ``uv run --no-sync griffe ...``."""
-    assert GRIFFE is not None
-    bin_dir = tmp_path / "uvbin"
-    bin_dir.mkdir()
-    uv = bin_dir / "uv"
-    uv.write_text(f'#!/usr/bin/env bash\nshift 2\nexec "{GRIFFE}" "${{@:2}}"\n', encoding="utf-8")
-    uv.chmod(0o755)
-    return bin_dir
-
-
-def _griffe_step(tmp_path: Path, *, breaking: bool, base_ref: str) -> dict[str, Any]:
-    script = _step(
-        "breaking-change-detection.yml", "detect-breaking-changes", "Check for breaking changes"
-    )["run"]
-    match = re.search(r"griffe check (\S+)", script)
-    assert match is not None
-    repo = _griffe_repo(tmp_path, match.group(1), breaking=breaking)
-    out = tmp_path / "github_output"
-    summary = tmp_path / "summary.md"
-    out.write_text("", encoding="utf-8")
-    summary.write_text("", encoding="utf-8")
-    env = {"BASE_REF": base_ref, "GITHUB_OUTPUT": str(out), "GITHUB_STEP_SUMMARY": str(summary)}
-    full_env = {**os.environ, **env}
-    full_env["PATH"] = f"{_fake_uv(tmp_path)}{os.pathsep}{full_env['PATH']}"
-    script_file = tmp_path / "griffe-step.sh"
-    script_file.write_text(script, encoding="utf-8")
-    assert BASH is not None
-    result = subprocess.run(
-        [BASH, "-e", "-o", "pipefail", str(script_file)],
-        env=full_env,
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    outputs = dict(
-        line.split("=", 1)
-        for line in out.read_text(encoding="utf-8").splitlines()
-        if re.match(r"^(has_breaking|crashed)=", line)
-    )
-    return {
-        "code": result.returncode,
-        "outputs": outputs,
-        "summary": summary.read_text(encoding="utf-8"),
-        "stdout": result.stdout,
-    }
-
-
-griffe_available = pytest.mark.skipif(GRIFFE is None, reason="griffe is not installed")
-
-
-@posix_only
-@griffe_available
-def test_griffe_step_reports_a_breaking_change(tmp_path: Path) -> None:
-    r = _griffe_step(tmp_path, breaking=True, base_ref="main")
-    assert r["code"] == 0
-    assert r["outputs"] == {"has_breaking": "true", "crashed": "false"}
-    assert "Parameter was removed" in r["summary"]
-
-
-@posix_only
-@griffe_available
-def test_griffe_step_passes_when_nothing_breaks(tmp_path: Path) -> None:
-    r = _griffe_step(tmp_path, breaking=False, base_ref="main")
-    assert r["code"] == 0
-    assert r["outputs"] == {"has_breaking": "false", "crashed": "false"}
-    assert "No breaking changes detected" in r["summary"]
-
-
-@posix_only
-@griffe_available
-def test_griffe_crash_is_not_reported_as_a_breaking_change(tmp_path: Path) -> None:
-    r = _griffe_step(tmp_path, breaking=True, base_ref="no-such-branch")
-    assert r["code"] != 0
-    assert r["outputs"] == {"has_breaking": "false", "crashed": "true"}
-    assert "not a breaking-change report" in r["summary"]
-    assert "::error::griffe failed to run" in r["stdout"]
-
-
-def test_griffe_comes_from_the_lock_file_not_an_unpinned_pip_install() -> None:
-    steps = _workflow("breaking-change-detection.yml")["jobs"]["detect-breaking-changes"]["steps"]
-    runs = "\n".join(str(s.get("run", "")) for s in steps)
-    assert "pip install" not in runs
-    assert "uv sync --frozen" in runs
-
-
-def test_the_dev_extra_declares_griffe_directly() -> None:
-    # The workflow runs `griffe check`. mkdocstrings-python 2.0.3 and later depend on
-    # griffelib, which ships no `griffe` command, so the CLI must not rely on them (#1513).
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    dev = pyproject["project"]["optional-dependencies"]["dev"]
-    names = {re.split(r"[\s\[<>=!~;]", dep, maxsplit=1)[0].lower() for dep in dev}
-    assert "griffe" in names
-
-
-def test_the_report_step_is_skipped_when_griffe_crashed() -> None:
-    step = _step(
-        "breaking-change-detection.yml", "detect-breaking-changes", "Report breaking changes"
-    )
-    assert "steps.griffe.outputs.crashed == 'false'" in step["if"]
-
-
-# --- breaking-change-detection.yml: comment script -------------------------
-
-HARNESS = textwrap.dedent(
-    """\
-    const fs = require('fs');
-    const cfg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-    const script = fs.readFileSync(cfg.script, 'utf8');
-    const calls = [];
-    const failed = [];
-    const warnings = [];
-    const forbid = (name) => async () => {
-      calls.push(name);
-      if (cfg.commentError) { const e = new Error('denied'); e.status = cfg.commentError; throw e; }
-      return { data: [] };
-    };
-    const github = {
-      rest: {
-        issues: {
-          listComments: forbid('list'), createComment: forbid('create'),
-          updateComment: forbid('update'), deleteComment: forbid('delete'),
-        },
-        pulls: { listCommits: async () => {} },
-      },
-      paginate: async () => [{ commit: { message: 'feat: x' } }],
-    };
-    const context = {
-      repo: { owner: 'o', repo: 'r' },
-      payload: { pull_request: { number: 1, head: { repo: { full_name: cfg.headRepo } } } },
-    };
-    const core = {
-      setFailed: (m) => failed.push(m),
-      warning: (m) => warnings.push(m),
-    };
-    process.env.HAS_BREAKING = cfg.hasBreaking;
-    process.env.GRIFFE_OUTPUT = 'x: f(b): Parameter was removed';
-    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-    new AsyncFunction('github', 'context', 'core', script)(github, context, core)
-      .then(() => console.log(JSON.stringify({ ok: true, calls, failed, warnings })))
-      .catch((e) => console.log(
-        JSON.stringify({ ok: false, error: e.message, calls, failed, warnings })));
-    """
-)
-
-
-def _run_report(
-    tmp_path: Path, *, head_repo: str, comment_error: int | None, has_breaking: str
-) -> dict[str, Any]:
-    assert NODE is not None
-    script = _step(
-        "breaking-change-detection.yml", "detect-breaking-changes", "Report breaking changes"
-    )["with"]["script"]
-    (tmp_path / "script.js").write_text(script, encoding="utf-8")
-    (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
-    cfg = {
-        "script": str(tmp_path / "script.js"),
-        "headRepo": head_repo,
-        "commentError": comment_error,
-        "hasBreaking": has_breaking,
-    }
-    (tmp_path / "cfg.json").write_text(json.dumps(cfg), encoding="utf-8")
-    out = subprocess.run(
-        [NODE, str(tmp_path / "harness.js"), str(tmp_path / "cfg.json")],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-        cwd=tmp_path,
-    )
-    result: dict[str, Any] = json.loads(out.stdout.strip().splitlines()[-1])
-    return result
-
-
-needs_node = pytest.mark.skipif(NODE is None, reason="node is not installed")
-
-
-@needs_node
-def test_fork_pr_still_fails_an_undocumented_break_when_the_comment_is_denied(
-    tmp_path: Path,
-) -> None:
-    r = _run_report(tmp_path, head_repo="fork/r", comment_error=403, has_breaking="true")
-    assert r["ok"] is True
-    assert r["warnings"]
-    assert len(r["failed"]) == 1
-
-
-@needs_node
-def test_fork_pr_with_no_break_does_not_fail_on_a_denied_comment(tmp_path: Path) -> None:
-    r = _run_report(tmp_path, head_repo="fork/r", comment_error=403, has_breaking="false")
-    assert r["ok"] is True
-    assert r["failed"] == []
-
-
-@needs_node
-def test_same_repo_pr_still_fails_when_the_comment_is_denied(tmp_path: Path) -> None:
-    r = _run_report(tmp_path, head_repo="o/r", comment_error=403, has_breaking="true")
-    assert r["ok"] is False
-    assert r["error"] == "denied"
-
-
-@needs_node
-def test_fork_pr_does_not_swallow_other_errors(tmp_path: Path) -> None:
-    r = _run_report(tmp_path, head_repo="fork/r", comment_error=500, has_breaking="true")
-    assert r["ok"] is False
-
-
 # --- pins and SBOM ---------------------------------------------------------
 
 
@@ -593,10 +350,3 @@ def test_sbom_describes_the_built_wheel_not_the_build_environment() -> None:
         "cyclonedx-py must be given the scratch interpreter, not the build environment"
     )
     assert "dist/sbom." in run
-
-
-def test_breaking_change_job_installs_the_locked_tools_without_the_project() -> None:
-    """The pull request's own code is read by griffe, never built in this job (#1459)."""
-    step = _step("breaking-change-detection.yml", "detect-breaking-changes", "Install dependencies")
-    assert "uv sync --frozen" in step["run"]
-    assert "--no-install-project" in step["run"]
