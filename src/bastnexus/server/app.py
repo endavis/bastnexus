@@ -11,17 +11,20 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from httpx2 import AsyncBaseTransport, AsyncClient
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from bastnexus import __version__
-from bastnexus.server import accounts
+from bastnexus.server import accounts, library, server_settings
 from bastnexus.server.database import migrate
+from bastnexus.server.encryption import Cipher
 from bastnexus.server.passwords import Throttle
 from bastnexus.server.sessions import require_header
 from bastnexus.server.settings import Settings, load_settings
+from bastnexus.server.stores import routes as stores
 
 logger = logging.getLogger(__name__)
 
@@ -102,12 +105,19 @@ async def _database_down(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": "The database cannot be reached"}, 503)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build the application."""
+def create_app(
+    settings: Settings | None = None, transport: AsyncBaseTransport | None = None
+) -> FastAPI:
+    """Build the application. Tests pass a *transport* that stands in for the stores."""
     settings = settings or load_settings()
     engine = create_async_engine(
         settings.database_url, pool_pre_ping=True, connect_args={"connect_timeout": 5}
     )
+
+    # Redirects are not followed: they could carry a key or token to another server.
+    http = AsyncClient(transport=transport, timeout=20, follow_redirects=False)
+    # It logs the address of every request, and Steam wants its key in the address.
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -116,6 +126,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         preparing.cancel()
         with suppress(asyncio.CancelledError):
             await preparing
+        await http.aclose()
         await engine.dispose()
 
     app = FastAPI(
@@ -130,8 +141,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ready = False
     app.state.setup_code = None
     app.state.throttle = Throttle()
+    app.state.http = http
+    app.state.cipher = Cipher(settings.encryption_key) if settings.encryption_key else None
+    app.state.sign_ins = stores.PendingSignIns()
     app.add_exception_handler(OperationalError, _database_down)
-    for router in (health, accounts.auth, accounts.users):
+    routers = (
+        health,
+        accounts.auth,
+        accounts.users,
+        server_settings.router,
+        stores.router,
+        library.router,
+    )
+    for router in routers:
         app.include_router(router, prefix="/api/v1", dependencies=[Depends(require_header)])
     if settings.web_dir:
         _serve_web(app, settings.web_dir)

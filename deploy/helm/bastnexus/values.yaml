@@ -6,6 +6,7 @@ image:
 imagePullSecrets: []
 
 # Required: a Secret in the same namespace with the key "database-password".
+# Connecting stores also needs "secret-key", made with: openssl rand -base64 32
 # The chart never generates passwords, because tools that re-render charts would replace them.
 existingSecret: ""
 

@@ -109,6 +109,7 @@ nav:
       - Installation: getting-started/installation.md
   - Usage:
       - Accounts: usage/accounts.md
+      - Steam: usage/steam.md
       - Basics: usage/basics.md
       - CLI Guide: usage/cli.md
   - Development:

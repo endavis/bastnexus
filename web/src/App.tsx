@@ -1,15 +1,27 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Account } from "./Account";
 import { api, useChange, type Session, type User } from "./api";
+import { Library } from "./Library";
+import { Settings } from "./Settings";
 import { Setup, SignIn } from "./SignIn";
+import { Stores } from "./Stores";
 import { Users } from "./Users";
 
-type Page = "library" | "users" | "account";
+type Page = "library" | "stores" | "users" | "settings" | "account";
 
 function SignedIn({ user }: { user: User }) {
-  const [page, setPage] = useState<Page>("library");
+  // Set when Steam's sign-in page sent the browser back here.
+  const [steamResult] = useState(() =>
+    new URLSearchParams(window.location.search).get("steam"),
+  );
+  const [page, setPage] = useState<Page>(steamResult ? "stores" : "library");
+  useEffect(() => {
+    // So that reloading the page doesn't show the result again.
+    if (steamResult)
+      window.history.replaceState(null, "", window.location.pathname);
+  }, [steamResult]);
   const client = useQueryClient();
   const signOut = useChange(async () => {
     await api("POST", "/auth/logout");
@@ -18,8 +30,12 @@ function SignedIn({ user }: { user: User }) {
       predicate: ({ queryKey }) => queryKey[0] !== "session",
     });
   });
-  const pages: [Page, string][] = [["library", "Library"]];
-  if (user.role === "admin") pages.push(["users", "Users"]);
+  const pages: [Page, string][] = [
+    ["library", "Library"],
+    ["stores", "Stores"],
+  ];
+  if (user.role === "admin")
+    pages.push(["users", "Users"], ["settings", "Settings"]);
   pages.push(["account", "Account"]);
 
   return (
@@ -42,13 +58,10 @@ function SignedIn({ user }: { user: User }) {
         </button>
       </nav>
       {signOut.error && <p role="alert">{signOut.error.message}</p>}
-      {page === "library" && (
-        <section>
-          <h2>Library</h2>
-          <p>Connecting your game stores comes next.</p>
-        </section>
-      )}
+      {page === "library" && <Library />}
+      {page === "stores" && <Stores steamResult={steamResult} />}
       {page === "users" && user.role === "admin" && <Users me={user} />}
+      {page === "settings" && user.role === "admin" && <Settings />}
       {page === "account" && <Account user={user} />}
     </>
   );
