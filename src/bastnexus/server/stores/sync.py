@@ -10,6 +10,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from bastnexus.server.database import Lock, lock
+from bastnexus.server.matching import match_new
 from bastnexus.server.models import StoreAccount, StoreCopy, StoreGame
 from bastnexus.server.stores import OwnedGame, StoreError
 
@@ -32,8 +34,8 @@ async def save_library(
     if not games and await database.scalar(select(func.count()).where(owned)):
         raise StoreError("The store sent an empty library, so nothing was changed")
     if games:
-        # Sorted, so that two syncs at once take their locks in the same order.
-        ordered = sorted(games, key=lambda game: game.store_id)
+        # Games are shared, so one sync at a time saves them.
+        await lock(database, Lock.GAMES)
         add_game = insert(StoreGame)
         await database.execute(
             add_game.on_conflict_do_update(
@@ -48,13 +50,14 @@ async def save_library(
                     "store_id": game.store_id,
                     "title": game.title,
                 }
-                for game in ordered
+                for game in games
             ],
         )
+        await match_new(database)
         found = await database.execute(
             select(StoreGame.store_id, StoreGame.id).where(
                 StoreGame.store == account.store,
-                StoreGame.store_id == func.any([game.store_id for game in ordered]),
+                StoreGame.store_id == func.any([game.store_id for game in games]),
             )
         )
         ids = {row.store_id: row.id for row in found}
@@ -79,7 +82,7 @@ async def save_library(
                     "minutes_played": game.minutes_played,
                     "last_played_at": game.last_played_at,
                 }
-                for game in ordered
+                for game in games
             ],
         )
         await database.execute(

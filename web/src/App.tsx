@@ -58,7 +58,7 @@ function SignedIn({ user }: { user: User }) {
         </button>
       </nav>
       {signOut.error && <p role="alert">{signOut.error.message}</p>}
-      {page === "library" && <Library />}
+      {page === "library" && <Library isAdmin={user.role === "admin"} />}
       {page === "stores" && <Stores steamResult={steamResult} />}
       {page === "users" && user.role === "admin" && <Users me={user} />}
       {page === "settings" && user.role === "admin" && <Settings />}

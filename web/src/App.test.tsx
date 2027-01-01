@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "./App";
-import type { Game, Session, StoreAccount, User } from "./api";
+import type { Entry, Game, Session, StoreAccount, User } from "./api";
 import { leaveTo } from "./leave";
 
 vi.mock("./leave", () => ({ leaveTo: vi.fn() }));
@@ -208,19 +208,31 @@ test("changing your password sends both and empties the form", async () => {
 
 const portal: Game = {
   id: "g1",
-  store: "steam",
   title: "Portal",
-  launch_url: "steam://rungameid/400",
-  copies: [
+  entries: [
     {
-      owner: "sam",
-      is_mine: true,
-      removed: false,
-      minutes_played: 90,
-      last_played_at: null,
+      id: "e1",
+      store: "steam",
+      title: "Portal",
+      launch_url: "steam://rungameid/400",
+      copies: [
+        {
+          owner: "sam",
+          is_mine: true,
+          removed: false,
+          minutes_played: 90,
+          last_played_at: null,
+        },
+      ],
     },
   ],
 };
+
+/** `game` with its entries changed. */
+const withEntries = (game: Game, change: Partial<Entry>): Game => ({
+  ...game,
+  entries: game.entries.map((entry) => ({ ...entry, ...change })),
+});
 const steamAccount: StoreAccount = {
   id: "a1",
   store: "steam",
@@ -235,23 +247,26 @@ const steamAccount: StoreAccount = {
 test("the library can be searched, and plays only your own games", async () => {
   session.user = sam;
   const erics: Game = {
-    ...portal,
+    ...withEntries(portal, {
+      id: "e2",
+      title: "Hades",
+      launch_url: null,
+      copies: portal.entries.flatMap(({ copies }) =>
+        copies.map((copy) => ({ ...copy, owner: "Eric", is_mine: false })),
+      ),
+    }),
     id: "g2",
     title: "Hades",
-    launch_url: null,
-    copies: portal.copies.map((copy) => ({
-      ...copy,
-      owner: "Eric",
-      is_mine: false,
-    })),
   };
   answers["GET /library"] = () => Response.json([erics, portal]);
   renderApp();
 
-  const play = await screen.findByRole("link", { name: "Play Portal" });
+  const play = await screen.findByRole("link", {
+    name: "Play Portal with Steam",
+  });
   expect(play.getAttribute("href")).toBe("steam://rungameid/400");
   expect(screen.getByText("Hades")).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "Play Hades" })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Play Hades/ })).toBeNull();
 
   fireEvent.click(play);
   await screen.findByText(/Sent to Steam/);
@@ -395,12 +410,60 @@ test("says that GOG games need one more click", async () => {
   session.user = sam;
   const url = "goggalaxy://openGameView/1207658787";
   answers["GET /library"] = () =>
-    Response.json([{ ...portal, store: "gog", launch_url: url }]);
+    Response.json([withEntries(portal, { store: "gog", launch_url: url })]);
   renderApp();
 
-  const open = await screen.findByRole("link", { name: "Open Portal" });
+  const open = await screen.findByRole("link", {
+    name: "Open Portal with GOG",
+  });
   expect(open.getAttribute("href")).toBe(url);
   fireEvent.click(open);
 
   await screen.findByText(/Press Play there/);
+});
+
+test("an admin joins and separates games", async () => {
+  session.user = eric;
+  const hades: Game = {
+    ...withEntries(portal, { id: "e2", title: "Hades" }),
+    id: "g2",
+    title: "Hades",
+  };
+  const done = () => new Response(null, { status: 204 });
+  answers["GET /library"] = () => Response.json([hades, portal]);
+  answers["POST /library/entries/e9/separate"] = done;
+  answers["POST /library/games/g2/join"] = () => {
+    const entry = { ...portal.entries[0], id: "e9", store: "epic" };
+    answers["GET /library"] = () =>
+      Response.json([{ ...hades, entries: [...hades.entries, entry] }]);
+    return done();
+  };
+  renderApp();
+
+  const fix = await screen.findByLabelText("Fix match of Hades");
+  fireEvent.click(fix);
+  const [join] = screen.getAllByText("Join with another game");
+  fireEvent.click(join as HTMLElement);
+  await screen.findByText(/same as Hades/);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Portal is the same game" }),
+  );
+
+  const separate = await screen.findByText("Separate Epic (Portal)");
+  expect(call("POST /library/games/g2/join")?.body).toEqual({ other_id: "g1" });
+  expect(screen.queryByText(/same as Hades/)).toBeNull();
+  expect(screen.getByText("1 game")).toBeTruthy();
+  fireEvent.click(separate);
+  await waitFor(() =>
+    expect(call("POST /library/entries/e9/separate")).toBeTruthy(),
+  );
+});
+
+test("members can't change matches", async () => {
+  session.user = sam;
+  answers["GET /library"] = () => Response.json([portal]);
+  renderApp();
+
+  await screen.findByText("Portal");
+  expect(screen.queryByText("Fix match")).toBeNull();
 });

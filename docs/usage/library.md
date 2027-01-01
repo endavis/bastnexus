@@ -1,0 +1,28 @@
+---
+title: Library
+description: Finding and starting games, and what to do when a game is matched wrongly
+audience:
+  - users
+tags:
+  - library
+  - usage
+---
+
+# Library
+
+The **Library** page lists your games from every store you have [connected](steam.md), and those that others in the household don't keep [private](steam.md#who-sees-your-games). You can search by title, or show only your own.
+
+Each game has a button for every store where you own it. Games that only someone else owns have none.
+
+## Games in several stores
+
+A game that you own in several stores is listed once, if its titles are the same. Capitals, accents, spaces, punctuation and signs such as ™ don't matter, but every word does: "Dark Souls" and "Dark Souls: Remastered" stay separate.
+
+In doubt, games stay separate too, for example when one store sells two games with the same title.
+
+## Fix a match
+
+Admins can change this under **Fix match**, below each game. It changes the library for everyone, and syncs don't undo it.
+
+- **Join with another game:** then find the other one, with the search if needed, and choose **This one**.
+- **Separate:** makes one store's version a game of its own.

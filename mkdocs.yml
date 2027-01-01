@@ -109,6 +109,7 @@ nav:
       - Installation: getting-started/installation.md
   - Usage:
       - Accounts: usage/accounts.md
+      - Library: usage/library.md
       - Steam: usage/steam.md
       - Epic: usage/epic.md
       - GOG: usage/gog.md

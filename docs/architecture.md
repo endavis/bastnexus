@@ -259,17 +259,20 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 
 ## 7. Matching and metadata
 
-**Sources:** IGDB for details and SteamGridDB for artwork. Both need free credentials from the admin. IGDB is free for non-commercial use, limited to 4 requests per second, and requires a Twitch developer app.
+**First, by title alone.** This needs no outside service, so it works on every server. Games from different stores are joined when their titles have the same letters and digits. Capitals, accents, spaces, punctuation and trademark signs are ignored. Words such as "GOTY", "Remastered" or "Definitive" are **never** ignored, because they are often separate games.
 
-Copies are matched to an IGDB game in this order:
+- In doubt, games stay apart: when the title fits several games, when that game already has an entry from the same store, or when one store lists the title twice. A missed match is easier to notice and fix than a wrong one.
+- Each store entry is matched once, when it first appears. Admins can join and separate games for everyone, and syncs never undo that.
+- A joined game still shows only the store copies that the viewer may see.
+
+**Then, IGDB** for details and for matches that titles miss, and SteamGridDB for artwork. Both are optional and need free credentials from the admin. IGDB is free for non-commercial use, limited to 4 requests per second, and requires a Twitch developer app. Entries are looked up by:
 
 1. The store ID in IGDB's external game IDs.
-2. An exact normalized title, only if there is exactly one candidate.
-3. The title without words such as "GOTY" or "Deluxe". Words such as "Remastered" or "Definitive" are **never** removed, because they are often separate games.
-4. For ROMs, a file hash lookup if a suitable database is chosen, then the cleaned file name.
-5. Manual review.
+2. An exact title, by the same rule as above, only if there is exactly one candidate.
+3. For ROMs, a file hash lookup if a suitable database is chosen, then the cleaned file name.
+4. A choice by hand.
 
-Unmatched games still appear, under their store or file name, and still launch. Manual matches and edits are never overwritten by a refresh. Images are cached on the server so pages load without outside requests.
+Games that IGDB doesn't know still appear, under their store or file name, and still launch. Manual matches and edits are never overwritten by a refresh. Images are cached on the server so pages load without outside requests.
 
 ## 8. Data model
 
@@ -279,7 +282,7 @@ The key point is to keep *the game*, *owning it*, *having files for it* and *hav
 |---|---|---|
 | `users`, `identities`, `sessions` | People and sign-in methods | |
 | `store_accounts` | A connected Steam, Epic or GOG account with encrypted tokens | User |
-| `store_games` | A game as one store sells it, with its store IDs and name there | Household |
+| `store_games` | A game as one store sells it, with its store IDs and name there. Belongs to one of `games` | Household |
 | `epic_items` | What Epic's catalog says about each item | Household |
 | `server_secrets` | The server's own secrets, such as the Steam key, encrypted | Household |
 | `games` | One title with its metadata | Household |
@@ -387,7 +390,7 @@ One repository and one Python package, with `server` and `agent` extras so the a
 
 ```text
 src/bastnexus/
-  server/            # accounts, settings, the three stores and a plain library exist so far
+  server/            # accounts, settings, the three stores and a library matched by title exist so far
     api/  auth/  library/  matching/  metadata/
     stores/{steam,epic,gog}/
     files/  emulation/  devices/
