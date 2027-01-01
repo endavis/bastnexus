@@ -47,6 +47,7 @@ def eric(admin: TestClient, gog: FakeGog) -> TestClient:
         {"id": 1, "title": "Beneath a Steel Sky"},
         {"id": 2, "title": "Gwent"},
         {"id": 3, "title": ""},
+        {"id": 5, "title": "Owlboy"},
     ]
     gog.stats = [
         {
@@ -54,6 +55,7 @@ def eric(admin: TestClient, gog: FakeGog) -> TestClient:
             "stats": {"99": {"playtime": 75, "lastSession": "2026-05-04T20:17:11+00:00"}},
         },
         {"game": {"id": "2"}, "stats": []},
+        {"game": {"id": "5"}, "stats": {"99": {"achievementsPercentage": 0}}},
         {"game": {"id": "3"}, "stats": {"99": {"playtime": 5, "lastSession": None}}},
     ]
     assert paste(admin)[0] == 202
@@ -62,16 +64,17 @@ def eric(admin: TestClient, gog: FakeGog) -> TestClient:
 
 def test_connects_and_syncs(eric: TestClient) -> None:
     found = account(eric)
-    assert (found["store"], found["name"], found["games"]) == ("gog", "eric/gog", 3)
+    assert (found["store"], found["name"], found["games"]) == ("gog", "eric/gog", 4)
     assert found["sync_error"] is None
 
     games = library(eric)
-    assert set(games) == {"Beneath a Steel Sky", "Gwent", "GOG game 3"}
+    assert set(games) == {"Beneath a Steel Sky", "Gwent", "GOG game 3", "Owlboy"}
     game = games["Beneath a Steel Sky"]
     assert game["launch_url"] == "goggalaxy://openGameView/1"
     assert game["copies"][0]["minutes_played"] == 75
     assert game["copies"][0]["last_played_at"] == "2026-05-04T20:17:11Z"
     assert games["Gwent"]["copies"][0]["minutes_played"] == 0
+    assert games["Owlboy"]["copies"][0]["minutes_played"] == 0
 
 
 @pytest.mark.parametrize("pasted", [f" {CODE}\n", ADDRESS, f"{ADDRESS}#x"])
@@ -124,7 +127,7 @@ def test_sign_in_is_renewed_encrypted_and_kept_out_of_sight(
 def test_asks_to_connect_again_when_the_sign_in_ends(eric: TestClient, gog: FakeGog) -> None:
     gog.refresh_token = "another"
     assert "Connect GOG again" in sync(eric)["sync_error"]
-    assert len(library(eric)) == 3
+    assert len(library(eric)) == 4
 
     gog.code = CODE
     assert paste(eric)[0] == 202
@@ -146,11 +149,30 @@ def test_failure_changes_nothing(eric: TestClient, gog: FakeGog, status: int) ->
 def test_an_incomplete_list_changes_nothing(eric: TestClient, gog: FakeGog) -> None:
     before = library(eric)
     gog.products.pop()
-    gog.total = 3
+    gog.total = 4
 
     assert "incomplete" in sync(eric)["sync_error"]
 
     assert library(eric) == before
+
+
+def test_an_odd_statistic_hides_only_itself(eric: TestClient, gog: FakeGog) -> None:
+    gog.products.append({"id": 4, "title": "New"})
+    gog.stats[0]["stats"]["99"]["playtime"] = 80
+    del gog.stats[1]["stats"]
+    gog.stats[3]["stats"] = {"99": {"odd": True}}
+    gog.stats.append({"game": {"id": "4"}, "stats": {"99": None}})
+
+    assert sync(eric)["sync_error"] is None
+
+    minutes = {title: game["copies"][0]["minutes_played"] for title, game in library(eric).items()}
+    assert minutes == {
+        "Beneath a Steel Sky": 80,
+        "Gwent": 0,
+        "GOG game 3": 5,
+        "Owlboy": 0,
+        "New": None,
+    }
 
 
 @pytest.mark.parametrize("broken", ["status", "shape"])

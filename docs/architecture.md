@@ -243,7 +243,7 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 | Refresh token lasts | Not needed | About 1 year | Not stated by GOG |
 
 - **Epic needs one catalog request per item for titles,** so the answers are saved in `epic_items` and only new items are looked up later. An interrupted first sync continues where it stopped.
-- **GOG's playtime** comes from the statistics page of its website, and is optional: a sync works without it. GOG has no known way to end a sign-in, so disconnecting only deletes it here.
+- **GOG's playtime** comes from the statistics page of its website, and is optional: a sync works without it. Tested 2027-01-01 with a real account: 285 games, matching GOG's total, with playtime. GOG has no known way to end a sign-in, so disconnecting only deletes it here.
 - **What counts as an Epic game** follows Playnite's rules: no Unreal Engine assets, private test items, soundtracks or add-ons, except add-ons that start on their own. Games only for phones are left out too. Unlike Playnite by default, games that Epic starts through the EA app or Ubisoft Connect are kept. Playtime comes from the launcher's own service, as in Playnite.
 - **A renewal can replace the refresh token** (the prototype did not check whether it did). Whatever comes back is saved before it is used, and one account never syncs twice at once.
 - **Epic's count was checked against Playnite.** The prototype's 620 counted Windows and Mac entries separately and included phone games. By the rules for what counts as a game, there are 577: the 568 that Playnite lists, plus 9 EA and Ubisoft games that it skips.

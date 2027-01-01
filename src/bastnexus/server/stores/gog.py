@@ -171,20 +171,30 @@ async def _playtime(http: AsyncClient, session: Session) -> dict[str, tuple[int,
                 page=str(number),
             )
             for entry in page["_embedded"]["items"]:
-                # By user, or an empty list for a game without any.
-                played[str(entry["game"]["id"])] = (0, None)
-                for stats in dict(entry["stats"]).values():
-                    last = stats.get("lastSession")
-                    when = datetime.fromisoformat(last) if last else None
-                    if when and when.tzinfo is None:
-                        when = when.replace(tzinfo=UTC)
-                    played[str(entry["game"]["id"])] = (int(stats["playtime"]), when)
+                # One odd entry must not hide the others.
+                with suppress(KeyError, TypeError, ValueError, AttributeError):
+                    played[str(entry["game"]["id"])] = _statistics(entry["stats"])
             pages = int(page["pages"])
             number += 1
     except (StoreError, KeyError, TypeError, ValueError, AttributeError) as error:
-        logger.warning("GOG's playtime can't be read: %s", type(error).__name__)
+        # These texts are ours or name a missing field, so they hold nothing private.
+        reason = str(error) if isinstance(error, (StoreError, KeyError)) else type(error).__name__
+        logger.warning("GOG's playtime can't be read: %s", reason)
         return {}
     return played
+
+
+def _statistics(stats: Any) -> tuple[int, datetime | None]:  # noqa: ANN401  # JSON can be anything; the caller checks it
+    """Read one game's statistics: by user, or an empty list if it was never played."""
+    for mine in dict(stats).values():
+        if "playtime" not in mine and "achievementsPercentage" in mine:
+            return 0, None  # a game with achievements that was never played
+        last = mine.get("lastSession")
+        when = datetime.fromisoformat(last) if last else None
+        if when and when.tzinfo is None:
+            when = when.replace(tzinfo=UTC)
+        return int(mine["playtime"]), when
+    return 0, None
 
 
 def open_url(store_id: str) -> str:
