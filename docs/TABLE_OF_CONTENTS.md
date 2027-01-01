@@ -17,6 +17,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [GOG](usage/gog.md) - Connecting a GOG account, and why its games need one more click
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
+- [Library](usage/library.md) - Finding and starting games, and what to do when a game is matched wrongly
 - [Steam](usage/steam.md) - Setting up Steam, connecting an account, and who sees which games
 <!-- END:audience=users -->
 
@@ -168,6 +169,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [GOG](usage/gog.md) - Connecting a GOG account, and why its games need one more click
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
+- [Library](usage/library.md) - Finding and starting games, and what to do when a game is matched wrongly
 - [LSP Tool and Diagnostic Noise](development/ai/lsp-tool.md) - What the LSP tool gives an AI agent, why pyright diagnostics arrive stale, and the two opt-outs agents can flip on themselves
 - [Optional Extensions](development/extensions.md) - Additional tools and extensions for testing, security, and more
 - [Per-Stack Rule Files](development/ai/rule-files.md) - How to author, load and mirror the short self-check rule files in .claude/rules/

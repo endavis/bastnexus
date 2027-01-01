@@ -83,7 +83,8 @@ def sync(client: TestClient) -> dict[str, Any]:
 
 
 def library(client: TestClient) -> dict[str, dict[str, Any]]:
-    return {game["title"]: game for game in client.get("/api/v1/library").json()}
+    games = client.get("/api/v1/library").json()
+    return {entry["title"]: entry for game in games for entry in game["entries"]}
 
 
 @pytest.fixture

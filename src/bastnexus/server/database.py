@@ -21,6 +21,7 @@ class Lock(IntEnum):
 
     MIGRATE = 7_301_001
     ACCOUNTS = 7_301_002
+    GAMES = 7_301_003
 
 
 async def lock(connection: AsyncConnection | AsyncSession, which: Lock) -> None:

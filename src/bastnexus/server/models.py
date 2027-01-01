@@ -126,6 +126,14 @@ class StoreAccount(Base):
     user: Mapped[User] = relationship()
 
 
+class Game(Base):
+    """A game, whichever stores sell it."""
+
+    __tablename__ = "games"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+
+
 class StoreGame(Base):
     """A game as one store sells it, shared by everyone who owns it there."""
 
@@ -136,6 +144,10 @@ class StoreGame(Base):
     store: Mapped[Store] = mapped_column(_enum(Store, "store"))
     store_id: Mapped[str]
     title: Mapped[str]
+    game_id: Mapped[UUID | None] = mapped_column(ForeignKey("games.id"), index=True)
+    """Empty only until it is matched, which happens in the same transaction."""
+    match_key: Mapped[str | None] = mapped_column(index=True)
+    """The title when it was matched, reduced to what has to be the same."""
 
 
 class StoreCopy(Base):

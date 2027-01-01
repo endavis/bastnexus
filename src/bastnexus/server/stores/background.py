@@ -14,6 +14,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from bastnexus.server.encryption import Cipher, WrongKeyError
+from bastnexus.server.matching import match_new
 from bastnexus.server.models import Store, StoreAccount
 from bastnexus.server.server_settings import NO_STEAM_KEY, steam_key
 from bastnexus.server.stores import (
@@ -89,6 +90,8 @@ class BackgroundSyncs:
             and_(StoreAccount.sync_error.is_not(None), tried < now - RETRY_AFTER),
         )
         async with AsyncSession(self._engine) as database:
+            await match_new(database)  # what an older version of BastNexus had saved
+            await database.commit()
             found = await database.scalars(
                 select(StoreAccount.id).where(due).order_by(tried.nulls_first())
             )

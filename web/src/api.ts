@@ -40,7 +40,8 @@ export interface Stores {
   accounts: StoreAccount[];
 }
 
-export interface Game {
+/** A game at one store. */
+export interface Entry {
   id: string;
   store: Store;
   title: string;
@@ -52,6 +53,12 @@ export interface Game {
     minutes_played: number | null;
     last_played_at: string | null;
   }[];
+}
+
+export interface Game {
+  id: string;
+  title: string;
+  entries: Entry[];
 }
 
 export interface ServerSettings {
