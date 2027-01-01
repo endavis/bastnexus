@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798836929138,
+  "lastUpdate": 1798838196549,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -118,6 +118,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.0671183644678438e-7",
             "extra": "mean: 2.1813124274757243 usec\nrounds: 47017"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "73b8b1c0bebf781f44f4ac4aa3c7e729038aae56",
+          "message": "feat: add local accounts and sign-in (merges PR #7, addresses #6)\n\nfeat: add local accounts and sign-in (#6)\n\n- First admin is created with a one-time setup code from the server log\n- Server-side sessions, Argon2id passwords and a limit on attempts\n- Admins add, change and delete users; the last admin can't be removed\n- `bastnexus reset-password` for a forgotten admin password\n- Alembic migrations run at startup, waiting for the database if needed\n\nAddresses #6\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T21:15:53Z",
+          "tree_id": "69bce0ff763f49e6c57bb6ec2c6ebd9c66b31ed0",
+          "url": "https://github.com/endavis/bastnexus/commit/73b8b1c0bebf781f44f4ac4aa3c7e729038aae56"
+        },
+        "date": 1798838195952,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7175375.698297501,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3489986353332456e-8",
+            "extra": "mean: 139.36552482363672 nsec\nrounds: 73720"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 6924175.5524301445,
+            "unit": "iter/sec",
+            "range": "stddev: 2.537016457450254e-8",
+            "extra": "mean: 144.4215260615446 nsec\nrounds: 73883"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4928966.302176823,
+            "unit": "iter/sec",
+            "range": "stddev: 5.392495504917303e-8",
+            "extra": "mean: 202.8822959407049 nsec\nrounds: 54396"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2576825.4308176218,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4797024373856448e-7",
+            "extra": "mean: 388.0744066091827 nsec\nrounds: 186916"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 424420.2261221242,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000002330185342240663",
+            "extra": "mean: 2.3561553819828003 usec\nrounds: 47306"
           }
         ]
       }
