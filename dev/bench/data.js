@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798845164045,
+  "lastUpdate": 1798846746866,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -443,6 +443,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 3.713677423386361e-7",
             "extra": "mean: 1.6394089727293828 usec\nrounds: 63080"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "650df93fdcaba92b0ed9831eda9ab5a8c9528b7a",
+          "message": "feat: look games up in IGDB (merges PR #23, addresses #22)\n\n* feat: look games up in IGDB (#22)\n\n- Admins can add the credentials of a Twitch app, saved encrypted\n- Find games by their store ID, then by an exact title that only one\n  computer game has\n- Join entries from different stores that are the same IGDB game,\n  except those that an admin separated\n- Show release years, genres and summaries in the library\n\nAddresses #22\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n* fix: find Epic games in IGDB by title (#22)\n\n- IGDB's IDs for Epic games are none of the three that Epic's library\n  has, so don't ask for them\n- Search for titles that differ in punctuation, and accept other names\n  that IGDB lists\n- When several games share a title, take the only one the store sells\n\nAddresses #22\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T23:38:21Z",
+          "tree_id": "1a1c0d2b84c086bf859b3a8af5635dee645bbbac",
+          "url": "https://github.com/endavis/bastnexus/commit/650df93fdcaba92b0ed9831eda9ab5a8c9528b7a"
+        },
+        "date": 1798846746249,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2378697.31028827,
+            "unit": "iter/sec",
+            "range": "stddev: 2.112042123447024e-7",
+            "extra": "mean: 420.3981715852749 nsec\nrounds: 187266"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 458991.1210221858,
+            "unit": "iter/sec",
+            "range": "stddev: 2.215618190247889e-7",
+            "extra": "mean: 2.178691382467209 usec\nrounds: 47531"
           }
         ]
       }
