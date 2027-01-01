@@ -21,6 +21,7 @@ from bastnexus import __version__
 from bastnexus.server import accounts, library, server_settings
 from bastnexus.server.database import migrate
 from bastnexus.server.encryption import Cipher
+from bastnexus.server.metadata import Metadata
 from bastnexus.server.passwords import Throttle
 from bastnexus.server.sessions import require_header
 from bastnexus.server.settings import Settings, load_settings
@@ -129,7 +130,9 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async def work() -> None:
             await _prepare(app)
-            await app.state.syncs.run_schedule()
+            async with asyncio.TaskGroup() as group:
+                group.create_task(app.state.syncs.run_schedule())
+                group.create_task(app.state.metadata.run_schedule())
 
         working = asyncio.create_task(work())
         yield
@@ -155,6 +158,7 @@ def create_app(
     app.state.http = http
     app.state.cipher = Cipher(settings.encryption_key) if settings.encryption_key else None
     app.state.syncs = BackgroundSyncs(engine, http, app.state.cipher)
+    app.state.metadata = Metadata(engine, http, app.state.cipher)
     app.state.sign_ins = stores.PendingSignIns()
     app.add_exception_handler(OperationalError, _database_down)
     routers = (

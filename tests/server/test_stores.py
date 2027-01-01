@@ -106,7 +106,7 @@ class TestSteamKey:
         assert set_key(admin, f" {STEAM_KEY} ").status_code == 204
 
         info = admin.get("/api/v1/settings")
-        assert info.json() == {"can_store_secrets": True, "steam_key_set": True}
+        assert info.json().items() >= {"can_store_secrets": True, "steam_key_set": True}.items()
         with connect(empty_database) as connection:
             row = connection.execute("SELECT value FROM server_secrets").fetchone()
         assert row is not None

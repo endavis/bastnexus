@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import itertools
-from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -13,15 +11,7 @@ from bastnexus.server.matching import match_key
 from bastnexus.server.settings import Settings
 from bastnexus.server.stores.background import BackgroundSyncs
 
-from .conftest import (
-    ERIC_ON_STEAM,
-    STEAM_KEY,
-    FakeEpic,
-    FakeGog,
-    FakeSteam,
-    connect,
-    wait_for_syncs,
-)
+from .conftest import Stores, connect
 
 
 @pytest.mark.parametrize(
@@ -49,66 +39,6 @@ def test_same_title(titles: tuple[str, str]) -> None:
 )
 def test_other_title(titles: tuple[str, str]) -> None:
     assert match_key(titles[0]) != match_key(titles[1])
-
-
-class Stores:
-    """The admin's three accounts."""
-
-    def __init__(self, client: TestClient, steam: FakeSteam, epic: FakeEpic, gog: FakeGog) -> None:
-        self.client, self.fakes = client, (steam, epic, gog)
-        self._ids = itertools.count(1)
-
-    def own(self, store: str, *titles: str) -> None:
-        """Buy games."""
-        steam, epic, gog = self.fakes
-        for title in titles:
-            number = next(self._ids)
-            match store:
-                case "steam":
-                    games = steam.libraries.setdefault(ERIC_ON_STEAM, [])
-                    games.append({"appid": number, "name": title, "playtime_forever": 1})
-                case "epic":
-                    epic.own(f"item{number}", title)
-                case "gog":
-                    gog.products.append({"id": number, "title": title})
-
-    def sync(self, *stores: str) -> None:
-        """Sync stores one after the other, connecting them first if needed."""
-        for store in stores:
-            accounts = self.client.get("/api/v1/stores").json()["accounts"]
-            account = next((found for found in accounts if found["store"] == store), None)
-            if account:
-                path = f"/api/v1/stores/accounts/{account['id']}/sync"
-                assert self.client.post(path).status_code == 202
-            elif store == "steam":
-                self._connect_steam()
-            else:
-                pasted = {"epic": self.fakes[1].code, "gog": self.fakes[2].code}[store]
-                path = f"/api/v1/stores/{store}/connect"
-                assert self.client.post(path, json={"pasted": pasted}).status_code == 202
-            wait_for_syncs(self.client)
-        for account in self.client.get("/api/v1/stores").json()["accounts"]:
-            assert account["sync_error"] is None
-
-    def _connect_steam(self) -> None:
-        self.client.put("/api/v1/settings/steam-key", json={"key": STEAM_KEY})
-        origin = {"Origin": "http://testserver"}
-        url = self.client.post("/api/v1/stores/steam/sign-in", headers=origin).json()["url"]
-        self.client.get(self.fakes[0].sign_in(url, ERIC_ON_STEAM), follow_redirects=False)
-
-    def games(self) -> list[dict[str, Any]]:
-        """Return the library."""
-        games: list[dict[str, Any]] = self.client.get("/api/v1/library").json()
-        return games
-
-    def groups(self) -> list[list[str]]:
-        """Return the stores of each game, in the library's order."""
-        return [[entry["store"] for entry in game["entries"]] for game in self.games()]
-
-
-@pytest.fixture
-def stores(admin: TestClient, steam: FakeSteam, epic: FakeEpic, gog: FakeGog) -> Stores:
-    return Stores(admin, steam, epic, gog)
 
 
 @pytest.mark.parametrize("order", [("steam", "epic", "gog"), ("gog", "epic", "steam")])

@@ -265,12 +265,14 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 - Each store entry is matched once, when it first appears. Admins can join and separate games for everyone, and syncs never undo that.
 - A joined game still shows only the store copies that the viewer may see.
 
-**Then, IGDB** for details and for matches that titles miss, and SteamGridDB for artwork. Both are optional and need free credentials from the admin. IGDB is free for non-commercial use, limited to 4 requests per second, and requires a Twitch developer app. Entries are looked up by:
+**Then, IGDB** for details and for matches that titles miss, and SteamGridDB for artwork. Both are optional and need free credentials from the admin. IGDB is free for non-commercial use, limited to 4 requests per second, and requires a Twitch developer app. It allows storing its data, and even prefers that. Entries are looked up by:
 
 1. The store ID in IGDB's external game IDs.
-2. An exact title, by the same rule as above, only if there is exactly one candidate.
+2. An exact title, by the same rule as above, only if exactly one computer game has it.
 3. For ROMs, a file hash lookup if a suitable database is chosen, then the cleaned file name.
 4. A choice by hand.
+
+Entries from different stores that are the same IGDB game are joined, except those that an admin separated. Two entries from one store are never joined automatically. Details are refreshed every 30 days.
 
 Games that IGDB doesn't know still appear, under their store or file name, and still launch. Manual matches and edits are never overwritten by a refresh. Images are cached on the server so pages load without outside requests.
 
@@ -285,7 +287,8 @@ The key point is to keep *the game*, *owning it*, *having files for it* and *hav
 | `store_games` | A game as one store sells it, with its store IDs and name there. Belongs to one of `games` | Household |
 | `epic_items` | What Epic's catalog says about each item | Household |
 | `server_secrets` | The server's own secrets, such as the Steam key, encrypted | Household |
-| `games` | One title with its metadata | Household |
+| `games` | One title, whichever stores sell it | Household |
+| `igdb_games` | What IGDB says about a game | Household |
 | `store_copies` | Ownership of a store's game, with playtime | Store account |
 | `packages` | A hosted DRM-free game or ROM | Household |
 | `package_files` | Files in a package: path, size, SHA-256, role (installer, patch, disc, extra) | Household |
@@ -566,6 +569,7 @@ Phases 3 and 4 don't depend on each other and can be swapped.
 
 ### Still to verify
 
+- Which of Epic's three IDs IGDB uses. All three are looked up.
 - How long a GOG sign-in keeps renewing when the server has been off for weeks.
 - **Two real PCs at once.** With games installed and the agent running on both, Play in each browser must start the game only on its own PC. Test before the Phase 2 agent is released.
 - Whether the agent can reliably bring a game to the front, Epic games especially.
