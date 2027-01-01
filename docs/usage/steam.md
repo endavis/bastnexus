@@ -35,7 +35,9 @@ Your games are synced right away. Choose **Sync** to do it again later; nothing 
 
 ## Play
 
-**Play** opens Steam, which starts the game or offers to install it. Your browser may ask for permission first. BastNexus can't see whether the game started.
+**Play** opens Steam, which starts the game or offers to install it. BastNexus can't see whether the game started.
+
+Your browser asks for permission first. Chrome and Edge offer to remember your answer only if you open BastNexus over HTTPS, so over plain HTTP they ask every time.
 
 ## Who sees your games
 
