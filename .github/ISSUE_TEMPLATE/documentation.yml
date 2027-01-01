@@ -42,7 +42,6 @@ body:
       description: Where should this documentation live?
       placeholder: |
         - docs/getting-started/
-        - docs/examples/
         - README.md
         - Inline code comments
     validations:

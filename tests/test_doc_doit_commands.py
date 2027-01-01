@@ -51,7 +51,7 @@ DOIT_BUILTINS = frozenset(
 # examples a reader writes in their own dodo.py, so no real task has these names.
 # The architectural-conventions doc names `greet`, `run_app` and `foo` as the
 # wrong tasks an agent might add.
-TUTORIAL_TASKS = frozenset({"cli_smoke", "greet_name", "greet", "run_app", "foo"})
+TUTORIAL_TASKS = frozenset({"cli_smoke", "run_server", "greet", "run_app", "foo"})
 
 _EXCLUDED_DOCS = ("docs/decisions/9033-",)
 _SHELL_LANGS = {"", "bash", "sh", "shell", "console"}

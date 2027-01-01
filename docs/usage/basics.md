@@ -1,8 +1,8 @@
 ---
 title: Usage Guide
-description: Package usage and development workflows
+description: Development workflows
 audience:
-  - users
+  - contributors
 tags:
   - usage
   - getting-started
@@ -10,33 +10,8 @@ tags:
 
 # Usage Guide
 
-This guide covers both package usage and development workflows.
-
-> Looking for the `bastnexus` command-line interface? See the
-> [CLI Guide](cli.md) for the console script, subcommands, and how to
-> extend them.
-
-## Package Usage
-
-### Basic Usage
-
-```python
-from bastnexus import greet
-
-# Simple greeting
-message = greet("World")
-print(message)  # Output: Hello, World!
-
-# Custom name
-message = greet("Python")
-print(message)  # Output: Hello, Python!
-```
-
-### API Documentation
-
-See the [API Reference](../reference/api.md) for complete documentation of all available functions and classes.
-
----
+This guide covers working on BastNexus itself. To use it, see [Accounts](accounts.md) and the
+[CLI Guide](cli.md).
 
 ## Development Workflows
 
@@ -77,10 +52,10 @@ uv run doit code_test
 uv run doit code_coverage
 
 # Run specific test file
-uv run pytest tests/test_example.py -v
+uv run pytest tests/test_cli.py -v
 
 # Run specific test function
-uv run pytest tests/test_example.py::test_version -v
+uv run pytest tests/test_cli.py::test_version_option -v
 ```
 
 #### Code Quality Tasks
@@ -205,17 +180,10 @@ While the template provides standard tasks (test, lint, format, etc.), you'll li
 
 ### Pattern 1: CLI Wrapper Tasks
 
-If your package provides a CLI, create convenience tasks. This one runs the shipped `greet` command:
+If your package provides a CLI, create convenience tasks. This one checks that it starts:
 
 ```python
 # dodo.py
-def task_greet():
-    """Print a greeting with the package CLI."""
-    return {
-        "actions": ["uv run bastnexus greet --name Developer"],
-        "title": title_with_actions,
-    }
-
 def task_cli_smoke():
     """Check that the CLI starts."""
     return {
@@ -229,7 +197,6 @@ def task_cli_smoke():
 
 Usage:
 ```bash
-doit greet
 doit cli_smoke
 ```
 
@@ -311,17 +278,17 @@ def task_build_all():
 Create tasks that accept arguments. doit fills `%(name)s` in an action with the parameter's value:
 
 ```python
-def task_greet_name():
-    """Greet the given name with the package CLI."""
+def task_run_server():
+    """Run the web server on the given port."""
     return {
-        "actions": ["uv run bastnexus greet --name %(name)s"],
+        "actions": ["uv run bastnexus server --port %(port)s"],
         "params": [
             {
-                "name": "name",
-                "short": "n",
-                "long": "name",
-                "default": "World",
-                "help": "Name to greet",
+                "name": "port",
+                "short": "p",
+                "long": "port",
+                "default": "8000",
+                "help": "Port to listen on",
             }
         ],
         "title": title_with_actions,
@@ -330,9 +297,9 @@ def task_greet_name():
 
 Usage:
 ```bash
-doit greet_name                  # Greets World (default)
-doit greet_name --name Ada       # Greets Ada
-doit greet_name -n Ada           # Greets Ada
+doit run_server               # Port 8000 (default)
+doit run_server --port 9000
+doit run_server -p 9000
 ```
 
 ### Pattern 6: Code Generation Tasks
@@ -364,7 +331,7 @@ def task_generate_client():
 
 ### Best Practices for Custom Tasks
 
-1. **Descriptive Names**: Use verb-noun format (e.g., `greet_name`, `clean_dist`, `test_cli`)
+1. **Descriptive Names**: Use verb-noun format (e.g., `run_server`, `clean_dist`, `test_cli`)
 2. **Clear Docstrings**: They appear in `doit list` - make them helpful
 3. **Use title_with_actions**: Shows what's running during execution
 4. **Set Verbosity**: For important tasks, set `"verbosity": 2`
@@ -627,7 +594,7 @@ uv run pytest -v
 uv run mypy --show-error-codes --pretty src/
 
 # Check specific file
-uv run mypy src/bastnexus/core.py
+uv run mypy src/bastnexus/cli.py
 ```
 
 #### Pre-commit Hook Failures

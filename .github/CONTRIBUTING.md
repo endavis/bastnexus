@@ -212,10 +212,10 @@ doit code_test
 doit code_coverage
 
 # Run specific test file
-uv run pytest tests/test_example.py
+uv run pytest tests/test_cli.py
 
 # Run specific test
-uv run pytest tests/test_example.py::test_specific_function -v
+uv run pytest tests/test_cli.py::test_version_option -v
 ```
 
 ### Test Structure

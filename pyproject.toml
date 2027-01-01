@@ -312,10 +312,7 @@ source_paths = ["src/"]
 # its paths: filter lists the paths of this table: add one there when you add one here (#1547).
 pytest_add_cli_args_test_selection = [
     "tests/test_cli.py",
-    "tests/test_core.py",
-    "tests/test_example.py",
     "tests/test_logging.py",
-    "tests/template/test_properties.py",
     "tests/server",
 ]
 # mutmut passes -x to pytest itself. --assert=plain skips assertion rewriting,
@@ -325,6 +322,10 @@ pytest_add_cli_args = ["--assert=plain"]
 # For developers: the server finds its migrations by itself.
 [tool.alembic]
 script_location = "%(here)s/src/bastnexus/server/migrations"
+
+# Made again by npm, so `doit pr_merge` may delete them with the worktree.
+[tool.pyproject-template.worktree]
+rebuildable = ["node_modules", "dist"]
 
 [tool.commitizen]
 name = "cz_conventional_commits"

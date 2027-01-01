@@ -229,7 +229,7 @@ def task_profile():
     """Profile the application."""
     return {
         "actions": [
-            "uv run py-spy record -o tmp/profile.svg -- python examples/basic_usage.py",
+            "uv run py-spy record -o tmp/profile.svg -- bastnexus server",
         ],
         "title": title_with_actions,
     }
@@ -238,7 +238,7 @@ def task_profile_memory():
     """Profile memory usage."""
     return {
         "actions": [
-            "memray run -o tmp/memray.bin examples/basic_usage.py",
+            "memray run -o tmp/memray.bin -m bastnexus.cli server",
             "memray flamegraph tmp/memray.bin -o tmp/memray.html",
         ],
         "title": title_with_actions,
@@ -880,7 +880,7 @@ RUN uv sync --no-dev
 COPY src/ ./src/
 
 # Run the application
-CMD ["uv", "run", "bastnexus", "greet"]
+CMD ["uv", "run", "bastnexus", "server"]
 ```
 
 ### Docker Compose for development

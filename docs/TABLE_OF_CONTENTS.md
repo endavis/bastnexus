@@ -10,20 +10,15 @@ Complete index of all documentation, organized by audience and as a full alphabe
 ### For Users
 <!-- BEGIN:audience=users -->
 - [Accounts](usage/accounts.md) - Setting up the first admin, adding people, and getting back in after a lost password
-- [API Development Guide](examples/api.md) - Building REST APIs with FastAPI - patterns, testing, and best practices
-- [API Reference](reference/api.md) - Complete API documentation for BastNexus
 - [BastNexus Documentation](index.md) - Welcome and overview of the project
-- [CLI Guide](usage/cli.md) - The application's user-facing command-line interface and how to extend it
+- [CLI Guide](usage/cli.md) - The bastnexus command, and how to add to it
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
-- [Examples](examples/README.md) - Example scripts demonstrating how to use the package
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
-- [Usage Guide](usage/basics.md) - Package usage and development workflows
 <!-- END:audience=users -->
 
 ### For Contributors
 <!-- BEGIN:audience=contributors -->
-- [Add a Feature: End-to-End Walkthrough](examples/add-a-feature.md) - Step-by-step example of adding a module, CLI subcommand, tests, and docs to the project
 - [ADR-9001: Use uv for package management](decisions/9001-use-uv-for-package-management.md) - Use uv for dependency management, virtual environments and package installation
 - [ADR-9002: Use doit for task automation](decisions/9002-use-doit-for-task-automation.md) - Use doit as the task runner for testing, linting, building and other routine operations
 - [ADR-9003: Use ruff for linting and formatting](decisions/9003-use-ruff-for-linting-and-formatting.md) - Use ruff as the one tool for linting and formatting, in place of flake8, black and isort
@@ -65,14 +60,13 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [AI Architectural Conventions](development/ai/architectural-conventions.md) - Imperative-form architectural rules AI agents must follow when generating code
 - [AI Command Blocking](development/ai/command-blocking.md) - Hooks that block dangerous commands from AI agents
 - [AI Enforcement Principles](development/ai/enforcement-principles.md) - How we enforce AI agent behavior in code and settings
-- [API Development Guide](examples/api.md) - Building REST APIs with FastAPI - patterns, testing, and best practices
-- [API Reference](reference/api.md) - Complete API documentation for BastNexus
+- [API Reference](reference/api.md) - The REST API and the Python modules
 - [Architecture](architecture.md) - What BastNexus does, how launching, store sync and the agent work, and the roadmap
 - [Architecture Decision Records](decisions/README.md) - What an ADR is, the two numbering series, the ADR format, and how to create one with doit adr_create
 - [BastNexus Documentation](index.md) - Welcome and overview of the project
 - [CI/CD Testing Guide](development/ci-cd-testing.md) - GitHub Actions pipelines for testing, linting, and coverage
 - [Claude Code Statusline](development/ai/statusline.md) - Custom statusline showing git branch, Python version, and project info
-- [CLI Guide](usage/cli.md) - The application's user-facing command-line interface and how to extend it
+- [CLI Guide](usage/cli.md) - The bastnexus command, and how to add to it
 - [Cross-Agent Delegation Matrix](development/ai/cross-agent-delegation.md) - Commands that let any supported AI CLI hand a review task to any other; plan and implement are handled by the shared implement-issue skill instead
 - [Dependabot Auto-merge](development/dependabot-automerge.md) - How the dependabot auto-merge workflow evaluates, enables, and skips PRs
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
@@ -89,6 +83,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Ruff Auto-Fix on Edit Hook](development/ai/ruff-fix-hook.md) - PostToolUse hook that runs ruff --fix on edited Python files
 - [Slash Commands and Workflows](development/ai/slash-commands.md) - Reference for the slash commands and dual-agent workflow this project ships with
 - [Tooling Roles and Architectural Boundaries](development/tooling-roles.md) - What each tool is for, who uses it, and where runtime code ends and dev tooling begins
+- [Usage Guide](usage/basics.md) - Development workflows
 <!-- END:audience=contributors -->
 
 ### For AI Agents
@@ -113,7 +108,6 @@ Complete index of all documentation, organized by audience and as a full alphabe
 ## Complete Index
 <!-- BEGIN:all -->
 - [Accounts](usage/accounts.md) - Setting up the first admin, adding people, and getting back in after a lost password
-- [Add a Feature: End-to-End Walkthrough](examples/add-a-feature.md) - Step-by-step example of adding a module, CLI subcommand, tests, and docs to the project
 - [ADR-9001: Use uv for package management](decisions/9001-use-uv-for-package-management.md) - Use uv for dependency management, virtual environments and package installation
 - [ADR-9002: Use doit for task automation](decisions/9002-use-doit-for-task-automation.md) - Use doit as the task runner for testing, linting, building and other routine operations
 - [ADR-9003: Use ruff for linting and formatting](decisions/9003-use-ruff-for-linting-and-formatting.md) - Use ruff as the one tool for linting and formatting, in place of flake8, black and isort
@@ -155,18 +149,16 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [AI Architectural Conventions](development/ai/architectural-conventions.md) - Imperative-form architectural rules AI agents must follow when generating code
 - [AI Command Blocking](development/ai/command-blocking.md) - Hooks that block dangerous commands from AI agents
 - [AI Enforcement Principles](development/ai/enforcement-principles.md) - How we enforce AI agent behavior in code and settings
-- [API Development Guide](examples/api.md) - Building REST APIs with FastAPI - patterns, testing, and best practices
-- [API Reference](reference/api.md) - Complete API documentation for BastNexus
+- [API Reference](reference/api.md) - The REST API and the Python modules
 - [Architecture](architecture.md) - What BastNexus does, how launching, store sync and the agent work, and the roadmap
 - [Architecture Decision Records](decisions/README.md) - What an ADR is, the two numbering series, the ADR format, and how to create one with doit adr_create
 - [BastNexus Documentation](index.md) - Welcome and overview of the project
 - [CI/CD Testing Guide](development/ci-cd-testing.md) - GitHub Actions pipelines for testing, linting, and coverage
 - [Claude Code Statusline](development/ai/statusline.md) - Custom statusline showing git branch, Python version, and project info
-- [CLI Guide](usage/cli.md) - The application's user-facing command-line interface and how to extend it
+- [CLI Guide](usage/cli.md) - The bastnexus command, and how to add to it
 - [Cross-Agent Delegation Matrix](development/ai/cross-agent-delegation.md) - Commands that let any supported AI CLI hand a review task to any other; plan and implement are handled by the shared implement-issue skill instead
 - [Dependabot Auto-merge](development/dependabot-automerge.md) - How the dependabot auto-merge workflow evaluates, enables, and skips PRs
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
-- [Examples](examples/README.md) - Example scripts demonstrating how to use the package
 - [First 5 Minutes with an AI Agent](development/ai/first-5-minutes.md) - Narrative walkthrough of the AI agent workflow from issue to merge
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
@@ -180,7 +172,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Ruff Auto-Fix on Edit Hook](development/ai/ruff-fix-hook.md) - PostToolUse hook that runs ruff --fix on edited Python files
 - [Slash Commands and Workflows](development/ai/slash-commands.md) - Reference for the slash commands and dual-agent workflow this project ships with
 - [Tooling Roles and Architectural Boundaries](development/tooling-roles.md) - What each tool is for, who uses it, and where runtime code ends and dev tooling begins
-- [Usage Guide](usage/basics.md) - Package usage and development workflows
+- [Usage Guide](usage/basics.md) - Development workflows
 <!-- END:all -->
 
 ---
