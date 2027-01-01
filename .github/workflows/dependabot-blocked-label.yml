@@ -1,0 +1,94 @@
+name: Dependabot Blocked Label
+
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  handle-blocked-label:
+    name: Handle blocking label
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.action == 'labeled' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      (github.event.label.name == 'automerge-blocked' || github.event.label.name == 'do-not-merge')
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      LABEL_NAME: ${{ github.event.label.name }}
+    steps:
+      # Each step asks first, so "nothing to disable" and "label not present" are
+      # not failures, and a real gh error (permissions, API) fails the step
+      # instead of being hidden by `|| true` (#1459).
+      - name: Disable auto-merge
+        id: disable
+        shell: bash
+        run: |
+          enabled=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json autoMergeRequest --jq '.autoMergeRequest != null')
+          if [[ "$enabled" == "true" ]]; then
+            gh pr merge --disable-auto "$PR_NUMBER" --repo "$GITHUB_REPOSITORY"
+          else
+            echo "Auto-merge is not enabled on #$PR_NUMBER; nothing to disable."
+          fi
+
+      - name: Remove ready-to-merge label
+        id: unlabel
+        if: always()
+        shell: bash
+        run: |
+          present=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name] | index("ready-to-merge") != null')
+          if [[ "$present" == "true" ]]; then
+            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label ready-to-merge
+          else
+            echo "Label ready-to-merge is not on #$PR_NUMBER; nothing to remove."
+          fi
+
+      - name: Post sticky blocked comment
+        if: always()
+        env:
+          DISABLE_OUTCOME: ${{ steps.disable.outcome }}
+          UNLABEL_OUTCOME: ${{ steps.unlabel.outcome }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            const label = process.env.LABEL_NAME;
+            const marker = '<!-- dependabot-automerge:status -->';
+            // Every step above is attempted even when an earlier one fails, so the
+            // comment says what happened rather than assuming it all worked (#1459).
+            const failed = [];
+            if (process.env.DISABLE_OUTCOME !== 'success') failed.push('disable auto-merge');
+            if (process.env.UNLABEL_OUTCOME !== 'success') failed.push('remove the `ready-to-merge` label');
+            const body = failed.length === 0
+              ? marker + `\n🛑 **Auto-merge disabled** by \`${label}\` label.`
+              : marker +
+                `\n⚠️ The \`${label}\` label was added, but the workflow could not ` +
+                `${failed.join(' or ')}. Check the workflow run and do it by hand.`;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            for (const c of comments) {
+              if (c.user && c.user.type === 'Bot' && c.body && c.body.includes(marker)) {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: c.id,
+                });
+              }
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body,
+            });

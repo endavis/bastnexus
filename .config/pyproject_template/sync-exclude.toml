@@ -1,0 +1,8 @@
+# Upstream paths this project does not adopt (recorded by cleanup --setup and --all).
+exclude = [
+    "docs/template/*",
+    "tools/pyproject_template/*",
+    "tools/doit/template_clean.py",
+    "bootstrap.py",
+    "README.template.md",
+]

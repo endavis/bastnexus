@@ -1,0 +1,13 @@
+# Written by the template's configure step, on the first configuration only.
+# It records the values the template's placeholders were replaced with, so that
+# `manage.py check` can configure a copy of the template the same way.
+# Commit it. If you rename the project, update the values here by hand.
+project_name = "BastNexus"
+package_name = "bastnexus"
+pypi_name = "bastnexus"
+description = "A self-hosted game library that launches your games"
+author_name = "Eric Davis"
+author_email = "6662995+endavis@users.noreply.github.com"
+maintainer_email = "6662995+endavis@users.noreply.github.com"
+github_user = "endavis"
+github_repo = "bastnexus"
