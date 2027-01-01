@@ -424,7 +424,6 @@ class TestOsMatrix:
         workflows = Path(__file__).parent.parent / ".github" / "workflows"
         for name, job in (
             ("release.yml", "test"),
-            ("testpypi.yml", "test"),
             ("ci-full-matrix.yml", "dispatch"),
         ):
             data = yaml.safe_load((workflows / name).read_text(encoding="utf-8"))
@@ -544,7 +543,6 @@ class TestCodecovOptIn:
         workflows = Path(__file__).parent.parent / ".github" / "workflows"
         for name, job in (
             ("release.yml", "test"),
-            ("testpypi.yml", "test"),
             ("ci-full-matrix.yml", "dispatch"),
         ):
             data = yaml.safe_load((workflows / name).read_text(encoding="utf-8"))

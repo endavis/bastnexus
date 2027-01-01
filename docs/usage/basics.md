@@ -540,7 +540,6 @@ A release goes through a pull request:
 ```bash
 # Open a release PR (commitizen-powered)
 uv run doit release_create
-uv run doit release_create --prerelease=alpha   # a pre-release for TestPyPI: alpha, beta or rc
 
 # After the PR merges: tag main and push the tag
 uv run doit release_tag
@@ -548,7 +547,7 @@ uv run doit release_tag
 
 Notes:
 - Versions are derived from git tags via hatch-vcs; no manual edits to `pyproject.toml` or `_version.py` are required.
-- Production tags look like `v1.0.0`. Pre-release tags use the PEP 440 form commitizen writes, such as `v1.0.1a0`, and publish to TestPyPI only.
+- Production tags look like `v1.0.0`. Pre-release tags use the PEP 440 form commitizen writes, such as `v1.0.1a0`, and publish nothing.
 
 `doit release_create` will:
 1. Verify you're on the main branch
@@ -565,8 +564,8 @@ After the PR merges, `doit release_tag` tags `main` with `v<version>` and pushes
 The release workflow, which a production tag triggers, includes:
 - ✅ All CI checks (format, lint, type check, tests)
 - ✅ Build package artifacts
-- ✅ Publish to TestPyPI (for verification)
-- ✅ Publish to PyPI (production)
+- ✅ Publish the container image and Helm chart to the GitHub Container Registry
+- ✅ Create a GitHub release with the Python package and SBOMs attached
 
 ### Environment Configuration
 

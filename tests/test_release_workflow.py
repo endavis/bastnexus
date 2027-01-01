@@ -2,17 +2,15 @@
 
 Structural asserts on `.github/workflows/release.yml`. The central regression
 guard is the artifact split: SBOM files (`sbom.json`, `sbom.xml`) must live
-in a separate `sbom` artifact from the wheels/sdist `dist` artifact, because
-twine (called by the publish jobs) inspects every file in `packages-dir` and
-rejects anything that isn't a `.whl` or `.tar.gz` with `InvalidDistribution`.
+in a separate `sbom` artifact from the wheels/sdist `dist` artifact, so a job
+that installs or publishes the package gets only the package.
 
 A second guard (#837) checks the `build` job runs `doit package_wheel_check` against
 the built artifacts — after `uv build`, before the `dist` artifact uploads —
 so a packaging regression (missing module, broken entry point, missing
 `py.typed`) fails the release before it ships.
 
-These tests do not execute the workflow — they only verify its shape. Sibling
-file: `tests/test_testpypi_workflow.py`.
+These tests do not execute the workflow — they only verify its shape.
 """
 
 from __future__ import annotations
@@ -73,11 +71,7 @@ class TestBuildArtifactsSeparation:
         )
 
     def test_dist_artifact_excludes_sbom(self) -> None:
-        """The 'dist' artifact's path must not include 'sbom' patterns.
-
-        Twine reads every file in dist/ and rejects sbom.json / sbom.xml
-        with InvalidDistribution, breaking publish-testpypi and publish.
-        """
+        """The 'dist' artifact's path must not include 'sbom' patterns."""
         uploads = _upload_steps_for_job("build")
         dist_step = next(s for s in uploads if s.get("with", {}).get("name") == "dist")
         path_value = str(dist_step["with"].get("path", ""))
@@ -215,3 +209,22 @@ class TestReleaseTagGuard:
     )
     def test_guard_script(self, ref_type: str, ref_name: str, passes: bool) -> None:
         assert (self._run_guard(ref_type, ref_name) == 0) is passes
+
+
+class TestPublishing:
+    """The image, then the chart that names it, then the GitHub release."""
+
+    def test_jobs_run_in_order(self) -> None:
+        jobs = _load_workflow()["jobs"]
+        assert _needs(jobs["publish-image"]) == ["build"]
+        assert _needs(jobs["publish-chart"]) == ["publish-image"]
+        assert _needs(jobs["github-release"]) == ["publish-chart"]
+
+    def test_the_image_is_told_its_version(self) -> None:
+        """The build has no Git history, so without this it would call itself 0.0.0."""
+        steps = _steps_for_job("publish-image")
+        build = next(s for s in steps if "build-push-action" in str(s.get("uses", "")))
+        assert "VERSION=${{ steps.meta.outputs.version }}" in build["with"]["build-args"]
+
+    def test_nothing_publishes_to_pypi(self) -> None:
+        assert "pypi" not in WORKFLOW_PATH.read_text(encoding="utf-8").lower()

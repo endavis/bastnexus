@@ -584,20 +584,6 @@ def test_fork_pr_does_not_swallow_other_errors(tmp_path: Path) -> None:
 # --- pins and SBOM ---------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["release.yml", "testpypi.yml"])
-def test_publish_action_is_pinned_to_a_commit_with_a_version_comment(name: str) -> None:
-    lines = [
-        line
-        for line in (WORKFLOWS / name).read_text(encoding="utf-8").splitlines()
-        if "pypa/gh-action-pypi-publish@" in line
-    ]
-    assert lines, f"{name} no longer uses the publish action"
-    for line in lines:
-        match = re.search(r"@(\S+)\s+#\s*(v\d+\.\d+\.\d+)\s*$", line)
-        assert match is not None, f"not pinned with a version comment: {line.strip()}"
-        assert SHA.match(match.group(1)), f"not a commit SHA: {line.strip()}"
-
-
 def test_sbom_describes_the_built_wheel_not_the_build_environment() -> None:
     step = _step("release.yml", "build", "Generate SBOM (JSON and XML)")
     run: str = step["run"]

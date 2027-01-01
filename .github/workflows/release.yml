@@ -8,7 +8,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write
+  id-token: write  # ci.yml's coverage job asks for it
 
 jobs:
   # Fails any run that is not for a release tag, so a manual run from a branch
@@ -115,10 +115,7 @@ jobs:
               --of "$fmt" -o "dist/sbom.${fmt,,}" "${sbom_env}/bin/python"
           done
 
-      # Split into two artifacts: ``dist`` for twine (wheels + sdist only)
-      # and ``sbom`` for the GitHub release. Mixing SBOM files into the
-      # publish artifact makes twine abort with InvalidDistribution. See
-      # issue #665.
+      # Two artifacts, so a job that needs only the package doesn't get the SBOMs.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -135,52 +132,73 @@ jobs:
             dist/sbom.xml
           if-no-files-found: error
 
-  publish-testpypi:
-    name: Publish to TestPyPI
+  publish-image:
+    name: Publish the container image
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: testpypi
+    timeout-minutes: 60
+    environment: release
     permissions:
-      id-token: write
       contents: read
+      packages: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Publish to TestPyPI
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-        with:
-          repository-url: https://test.pypi.org/legacy/
-          packages-dir: dist
-          skip-existing: true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-  publish:
-    name: Publish to PyPI
-    needs: publish-testpypi
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # v1.2.3 becomes the tags 1.2.3, 1.2 and latest.
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+
+  # After the image, so a published chart never names an image that doesn't exist.
+  publish-chart:
+    name: Publish the Helm chart
+    needs: publish-image
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: pypi
+    timeout-minutes: 10
+    environment: release
     permissions:
-      id-token: write
       contents: read
+      packages: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-        with:
-          packages-dir: dist
-          skip-existing: true
+      - name: Package and push the chart
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          helm package deploy/helm/bastnexus --version "$version" --app-version "$version"
+          echo "$GH_TOKEN" | helm registry login ghcr.io --username "$ACTOR" --password-stdin
+          helm push "bastnexus-${version}.tgz" "oci://ghcr.io/${OWNER}/charts"
 
   github-release:
     name: Create GitHub Release
-    needs: publish
+    needs: publish-chart
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -188,23 +206,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Both artifacts: the package, which the agent is installed from, and the SBOMs.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
       - name: Create GitHub release with auto-generated notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           tag="${GITHUB_REF_NAME}"
-          gh release create "$tag" --generate-notes --title "$tag"
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: sbom
-          path: dist
-
-      - name: Upload SBOM assets to GitHub release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          gh release upload "$tag" dist/sbom.json dist/sbom.xml --clobber
+          gh release create "$tag" --verify-tag --generate-notes --title "$tag" dist/*

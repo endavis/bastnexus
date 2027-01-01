@@ -37,12 +37,7 @@ SEMVER_COMMENT = re.compile(r"^v?\d+\.\d+")
 # reference to use; the workflows holding `id-token: write` follow that guidance
 # rather than pinning past it. Recorded here so the exemption is a decision
 # rather than an oversight (#695).
-PINNING_EXEMPT: dict[str, str] = {
-    "pypa/gh-action-pypi-publish": (
-        "PyPA documents `release/v1` as the supported reference for trusted "
-        "publishing and ships security fixes to it"
-    ),
-}
+PINNING_EXEMPT: dict[str, str] = {}
 
 
 def _workflow_files() -> list[Path]:

@@ -1155,7 +1155,7 @@ doit repo_env_create --name=testpypi
 **Requirements:**
 - `gh` installed and authenticated with repo-admin permissions on the target repository.
 
-See [GitHub Environments & Trusted Publishing](release-and-automation.md#github-environments-trusted-publishing) for the common use case (bootstrapping `testpypi` and `pypi` for OIDC publishing).
+This project's releases need no environment created by hand. See [Publishing](release-and-automation.md#publishing).
 
 ---
 
@@ -1175,13 +1175,13 @@ doit repo_env_list
 **Requirements:**
 - `gh` installed and authenticated.
 
-See [GitHub Environments & Trusted Publishing](release-and-automation.md#github-environments-trusted-publishing) for context on which environments should exist for a release-ready repository.
+See [Publishing](release-and-automation.md#publishing) for the one this project uses.
 
 ---
 
 ### `repo_publish_setup`
 
-Bootstrap GitHub environments for PyPI/TestPyPI trusted publishing.
+Bootstrap GitHub environments for PyPI/TestPyPI trusted publishing. This comes from the template; BastNexus doesn't publish to PyPI, so don't run it here.
 
 ```bash
 doit repo_publish_setup
@@ -1195,7 +1195,7 @@ doit repo_publish_setup
 **Requirements:**
 - `gh` installed and authenticated with repo-admin permissions.
 
-See [GitHub Environments & Trusted Publishing](release-and-automation.md#github-environments-trusted-publishing) for the rationale and the list of form fields to fill in during PyPI registration.
+See [Publishing](release-and-automation.md#publishing) for what this project does instead.
 
 ---
 
@@ -1217,7 +1217,7 @@ doit release_create --increment=major   # 1.0.0 → 2.0.0
 doit release_create --increment=minor
 doit release_create --increment=patch
 
-# Cut a pre-release PR (TestPyPI)
+# Cut a pre-release PR (publishes nothing)
 doit release_create --prerelease=alpha  # 1.0.0 → 1.0.1a0
 doit release_create --prerelease=beta
 doit release_create --prerelease=rc
@@ -1286,7 +1286,7 @@ doit release_tag
 
 ### `package_publish`
 
-Build and publish package to PyPI.
+Build and publish package to PyPI. This comes from the template; BastNexus doesn't publish to PyPI, so don't run it here.
 
 ```bash
 doit package_publish

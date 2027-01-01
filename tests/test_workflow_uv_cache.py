@@ -3,9 +3,8 @@
 `astral-sh/setup-uv` with `enable-cache: true` restores and saves uv's cache keyed on
 `uv.lock`. A second `actions/cache` step on the uv cache duplicates it, and measured
 slower (about 40s against 15s on the Windows test job). Each job that sets up uv enables the
-built-in cache, and none keeps the manual step or its `UV_CACHE_DIR`. The release and
-TestPyPI build jobs stay uncached: they build the artifact that is published, and never
-used a cache.
+built-in cache, and none keeps the manual step or its `UV_CACHE_DIR`. The release build job
+stays uncached: it builds the artifact that is published, and never used a cache.
 
 Reads only `.github/`, so it ships downstream without depending on shed code.
 """
@@ -19,7 +18,7 @@ import pytest
 import yaml
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
-UNCACHED = {"release.yml", "testpypi.yml"}
+UNCACHED = {"release.yml"}
 
 
 def _jobs() -> list[tuple[str, str, dict[str, Any]]]:

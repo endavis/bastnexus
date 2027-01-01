@@ -34,7 +34,7 @@ permissions:
 
 # One lane per pull request, keyed on its number: head_ref is only a branch name,
 # so two forks' PRs from same-named branches would cancel each other (#1522).
-# When ci.yml is called (full-matrix, testpypi, release), github.workflow
+# When ci.yml is called (full-matrix, release), github.workflow
 # and github.event are the caller's, so a called run never shares a lane with the
 # PR's own "CI" run.
 concurrency:
@@ -473,7 +473,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: web/package-lock.json
 

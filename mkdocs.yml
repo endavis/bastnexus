@@ -184,5 +184,3 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/endavis
-    - icon: fontawesome/brands/python
-      link: https://pypi.org/project/bastnexus

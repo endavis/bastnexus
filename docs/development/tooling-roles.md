@@ -29,7 +29,7 @@ audience, a different lifecycle, and a different set of allowed dependencies.
 
 | Layer | Path | Audience | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Runtime** | `src/bastnexus/` | End users of the published package | The actual application/library code that gets shipped to PyPI. |
+| **Runtime** | `src/bastnexus/` | End users of the published package | The actual application/library code that gets shipped. |
 | **Dev tooling** | `tools/` | Contributors and CI | Helpers, scaffolding, install scripts, doit task definitions, and template-management code. Not shipped. |
 | **Dev entry point** | `dodo.py` | Contributors and CI | The doit task discovery file. Loads tasks from `tools/doit/`. Not shipped. |
 

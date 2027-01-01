@@ -15,22 +15,12 @@ tags:
 
 ## Requirements
 
-- Python 3.14 or higher
-- pip or uv
+- Python 3.15 or higher
+- uv
 
-## Install from PyPI
+## Install a Release
 
-### Using pip
-
-```bash
-pip install bastnexus
-```
-
-### Using uv (recommended)
-
-```bash
-uv pip install bastnexus
-```
+No release exists yet. The server will be installed as a container image or with Helm, and the agent from the Python package attached to a GitHub release. See the [architecture document](../architecture.md#13-deployment).
 
 ## Install from Source
 
@@ -76,12 +66,6 @@ package-cli --version
 
 ## Upgrading
 
-### From PyPI
-
-```bash
-pip install --upgrade bastnexus
-```
-
 ### From Source
 
 ```bash
@@ -100,16 +84,10 @@ pip uninstall bastnexus
 
 ### Python Version Issues
 
-Ensure you're using Python 3.14 or higher:
+Ensure you're using Python 3.15 or higher:
 
 ```bash
 python --version
-```
-
-If you have multiple Python versions:
-
-```bash
-python3.14 -m pip install bastnexus
 ```
 
 ### Wrong Python in the Project Environment
@@ -137,7 +115,7 @@ If you encounter issues, try creating a fresh virtual environment:
 rm -rf .venv
 uv venv
 source .venv/bin/activate
-uv pip install bastnexus
+uv sync --all-extras --dev
 ```
 
 ### Permission Errors
@@ -147,7 +125,7 @@ If you get permission errors, use a virtual environment instead of installing gl
 ```bash
 uv venv
 source .venv/bin/activate
-uv pip install bastnexus
+uv sync --all-extras --dev
 ```
 
 ## Next Steps

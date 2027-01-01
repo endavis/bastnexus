@@ -38,7 +38,7 @@ This project adheres to the Contributor Covenant [Code of Conduct](CODE_OF_CONDU
 
 ### Prerequisites
 
-- Python 3.14 or higher
+- Python 3.15 or higher
 - [uv](https://github.com/astral-sh/uv) - Fast Python package installer
 - [direnv](https://direnv.net/) - Automatic environment management (recommended)
 
@@ -107,7 +107,7 @@ We welcome many types of contributions:
 
 ### Python Style
 
-- **Python version:** 3.14+ with modern type hints
+- **Python version:** 3.15+ with modern type hints
 - **Line length:** Max 100 characters
 - **Docstrings:** Google-style for all public APIs
 - **Type hints:** Required for all public functions/methods
@@ -529,9 +529,9 @@ The label and approval are independent checks - both must pass. The label serves
 
 ## Release Process
 
-This section documents how to publish releases to TestPyPI and PyPI.
+This section documents how to publish a release. Releases go to the GitHub Container Registry and GitHub Releases, not to PyPI.
 
-> **Note:** Releases can only be performed by maintainers with push access to the repository and appropriate PyPI/TestPyPI permissions.
+> **Note:** Releases can only be performed by maintainers with push access to the repository.
 
 ### How Versioning Works
 
@@ -607,23 +607,17 @@ steps here — see [Release Automation — Downstream opt-ins](../docs/developme
 3. Extracts the version from the PR title (falls back to the branch name)
 4. Creates the git tag `vX.Y.Z` on `main`
 5. Pushes the tag
-6. **Triggers:** `.github/workflows/release.yml` (production) or
-   `.github/workflows/testpypi.yml` (pre-release)
-7. **Publishes to:** TestPyPI first, then PyPI for production tags; TestPyPI
-   only for pre-release tags
-
-**Testing a pre-release from TestPyPI:**
-
-```bash
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ bastnexus==1.0.1a0
-```
+6. **Triggers:** `.github/workflows/release.yml`, for a `vX.Y.Z` tag only
+7. **Publishes to:** the GitHub Container Registry (image, then Helm chart), then a GitHub release
+   with the Python package and SBOMs attached
 
 ### Workflow Triggers
 
 | Workflow | Trigger | Destination |
 |----------|---------|-------------|
-| `testpypi.yml` | PEP440 pre-release tags: `v*a[0-9]*`, `v*b[0-9]*`, `v*rc[0-9]*`, `v*.dev[0-9]*` (e.g., `v1.0.0a0`) | TestPyPI only |
-| `release.yml` | Tag matching `v[0-9]+.[0-9]+.[0-9]+` (e.g., `v1.0.0`) | TestPyPI → PyPI |
+| `release.yml` | Tag matching `v[0-9]+.[0-9]+.[0-9]+` (e.g., `v1.0.0`) | `ghcr.io/endavis/bastnexus`, `ghcr.io/endavis/charts/bastnexus` and GitHub Releases |
+
+A pre-release tag such as `v1.0.0a0` triggers nothing.
 
 ### Setting Up Release Permissions
 
@@ -665,8 +659,8 @@ organization repositories. Use this path if you want:
 - A bypass-listed actor for any CI-driven tag-push flow you add later
 
 > [!NOTE]
-> The publish workflow at `.github/workflows/release.yml` uses **PyPI
-> trusted publishing (OIDC)** and the built-in `GITHUB_TOKEN`. It does not
+> The publish workflow at `.github/workflows/release.yml` uses only the
+> built-in `GITHUB_TOKEN`. It does not
 > consume `RELEASE_APP_ID` or `RELEASE_APP_PRIVATE_KEY`. Those credentials
 > exist for the dependabot auto-merge workflow and for any CI-driven
 > tag-push extension you might add — see step 5 below.
@@ -803,22 +797,18 @@ Before opening a release PR:
 - [ ] All CI checks pass on `main`
 - [ ] No uncommitted changes on your working tree
 - [ ] You have push access to the repository
-- [ ] PyPI/TestPyPI environments are configured in GitHub
 
 After the release PR is merged:
 
 - [ ] `git checkout main && git pull`
 - [ ] `doit release_tag`
 - [ ] Monitor the publish workflow in GitHub Actions
-- [ ] Verify the new version on TestPyPI (pre-release) or PyPI (production)
+- [ ] Check that the image and chart can be pulled without signing in
 
 ### Typical Release Cycle
 
 1. **Development:** Features merged to `main` via PRs
-2. **Alpha testing:** `doit release_create --prerelease=alpha` → merge PR → `doit release_tag` → Test on TestPyPI
-3. **Beta testing:** `doit release_create --prerelease=beta` → merge PR → `doit release_tag` → Wider testing
-4. **Release candidate:** `doit release_create --prerelease=rc` → merge PR → `doit release_tag` → Final testing
-5. **Production:** `doit release_create` → merge PR → `doit release_tag` → Publish to PyPI
+2. **Release:** `doit release_create` → merge PR → `doit release_tag` → image, chart and GitHub release
 
 ### Troubleshooting
 
@@ -835,9 +825,9 @@ After the release PR is merged:
 - Ensure commits follow conventional format
 - Check that there are commits since the last tag
 
-**PyPI publish fails**
-- Verify GitHub environment secrets are configured
-- Check that the version doesn't already exist on PyPI
+**Publishing fails**
+- A rerun can push the same image and chart version again
+- `gh release create` fails if the GitHub release already exists; delete it before a rerun
 
 ## Reporting Bugs
 
