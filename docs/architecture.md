@@ -242,8 +242,10 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 | Access token lasts | Not needed | 36 hours | 1 hour |
 | Refresh token lasts | Not needed | About 1 year | Not stated by GOG |
 
-- **Epic needs one catalog request per item for titles,** so save them and only look up new items on later syncs.
-- **A renewal can replace the refresh token** (the prototype did not check whether it did). Save whatever comes back before using it, and never renew one account from two jobs at once.
+- **Epic needs one catalog request per item for titles,** so the answers are saved in `epic_items` and only new items are looked up later. An interrupted first sync continues where it stopped.
+- **What counts as an Epic game** follows Playnite's rules: no Unreal Engine assets, private test items, soundtracks or add-ons, except add-ons that start on their own. Games only for phones are left out too. Unlike Playnite by default, games that Epic starts through the EA app or Ubisoft Connect are kept. Playtime comes from the launcher's own service, as in Playnite.
+- **A renewal can replace the refresh token** (the prototype did not check whether it did). Whatever comes back is saved before it is used, and one account never syncs twice at once.
+- **Epic's count was checked against Playnite.** The prototype's 620 counted Windows and Mac entries separately and included phone games. By the rules for what counts as a game, there are 577: the 568 that Playnite lists, plus 9 EA and Ubisoft games that it skips.
 - Matching totals show the lists are complete by the store's own count. They don't prove every expected game is there, so the UI should show per-store counts that are easy to compare with Playnite.
 
 **Rules**
@@ -277,6 +279,7 @@ The key point is to keep *the game*, *owning it*, *having files for it* and *hav
 | `users`, `identities`, `sessions` | People and sign-in methods | |
 | `store_accounts` | A connected Steam, Epic or GOG account with encrypted tokens | User |
 | `store_games` | A game as one store sells it, with its store IDs and name there | Household |
+| `epic_items` | What Epic's catalog says about each item | Household |
 | `server_secrets` | The server's own secrets, such as the Steam key, encrypted | Household |
 | `games` | One title with its metadata | Household |
 | `store_copies` | Ownership of a store's game, with playtime | Store account |
@@ -383,7 +386,7 @@ One repository and one Python package, with `server` and `agent` extras so the a
 
 ```text
 src/bastnexus/
-  server/            # accounts, settings, Steam and a plain library exist so far
+  server/            # accounts, settings, Steam, Epic and a plain library exist so far
     api/  auth/  library/  matching/  metadata/
     stores/{steam,epic,gog}/
     files/  emulation/  devices/
@@ -559,7 +562,6 @@ Phases 3 and 4 don't depend on each other and can be swapped.
 
 ### Still to verify
 
-- Epic's game count (620) against another source such as Playnite, because Epic reports no total.
 - How long a GOG sign-in keeps renewing when the server has been off for weeks.
 - **Two real PCs at once.** With games installed and the agent running on both, Play in each browser must start the game only on its own PC. Test before the Phase 2 agent is released.
 - Whether the agent can reliably bring a game to the front, Epic games especially.

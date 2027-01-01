@@ -14,9 +14,16 @@ export interface Session {
   setup_required: boolean;
 }
 
+export type Store = "steam" | "epic";
+
+export const STORE_NAMES: Record<Store, string> = {
+  steam: "Steam",
+  epic: "Epic",
+};
+
 export interface StoreAccount {
   id: string;
-  store: "steam";
+  store: Store;
   name: string;
   is_private: boolean;
   synced_at: string | null;
@@ -27,19 +34,20 @@ export interface StoreAccount {
 
 export interface Stores {
   steam_ready: boolean;
+  epic_sign_in_url: string | null;
   accounts: StoreAccount[];
 }
 
 export interface Game {
   id: string;
-  store: "steam";
+  store: Store;
   title: string;
   launch_url: string | null;
   copies: {
     owner: string;
     is_mine: boolean;
     removed: boolean;
-    minutes_played: number;
+    minutes_played: number | null;
     last_played_at: string | null;
   }[];
 }

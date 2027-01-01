@@ -116,7 +116,12 @@ def create_app(
     )
 
     # Redirects are not followed: they could carry a key or token to another server.
-    http = AsyncClient(transport=transport, timeout=20, follow_redirects=False)
+    http = AsyncClient(
+        transport=transport,
+        timeout=20,
+        follow_redirects=False,
+        headers={"User-Agent": "game-library/1.0"},
+    )
     # It logs the address of every request, and Steam wants its key in the address.
     logging.getLogger("httpx2").setLevel(logging.WARNING)
 

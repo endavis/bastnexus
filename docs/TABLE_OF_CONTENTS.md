@@ -13,6 +13,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [BastNexus Documentation](index.md) - Welcome and overview of the project
 - [CLI Guide](usage/cli.md) - The bastnexus command, and how to add to it
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
+- [Epic](usage/epic.md) - Connecting an Epic Games account, and what to do when Epic signs BastNexus out
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
 - [Steam](usage/steam.md) - Setting up Steam, connecting an account, and who sees which games
@@ -160,6 +161,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Cross-Agent Delegation Matrix](development/ai/cross-agent-delegation.md) - Commands that let any supported AI CLI hand a review task to any other; plan and implement are handled by the shared implement-issue skill instead
 - [Dependabot Auto-merge](development/dependabot-automerge.md) - How the dependabot auto-merge workflow evaluates, enables, and skips PRs
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
+- [Epic](usage/epic.md) - Connecting an Epic Games account, and what to do when Epic signs BastNexus out
 - [First 5 Minutes with an AI Agent](development/ai/first-5-minutes.md) - Narrative walkthrough of the AI agent workflow from issue to merge
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin

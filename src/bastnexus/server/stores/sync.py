@@ -63,7 +63,9 @@ async def save_library(
             add_copy.on_conflict_do_update(
                 index_elements=["account_id", "game_id"],
                 set_={
-                    "minutes_played": add_copy.excluded.minutes_played,
+                    "minutes_played": func.coalesce(
+                        add_copy.excluded.minutes_played, StoreCopy.minutes_played
+                    ),
                     "last_played_at": add_copy.excluded.last_played_at,
                     "removed_at": None,
                 },

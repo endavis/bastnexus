@@ -7,13 +7,14 @@ import secrets
 import time
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Annotated
 from urllib.parse import urlencode
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,7 +22,7 @@ from bastnexus.server.database import Database
 from bastnexus.server.models import Store, StoreAccount, StoreCopy
 from bastnexus.server.server_settings import NO_STEAM_KEY, steam_key
 from bastnexus.server.sessions import CurrentSession, MaybeSession
-from bastnexus.server.stores import StoreError, steam
+from bastnexus.server.stores import SignedOutError, StoreError, epic, steam
 from bastnexus.server.stores.background import BackgroundSyncs
 
 router = APIRouter(prefix="/stores", tags=["stores"])
@@ -84,6 +85,8 @@ class StoresInfo(BaseModel):
     """A user's store accounts."""
 
     steam_ready: bool
+    epic_sign_in_url: str | None
+    """Where to sign in at Epic, if the server can store the result."""
     accounts: list[AccountInfo]
 
 
@@ -91,6 +94,12 @@ class SignInStart(BaseModel):
     """Where to send the browser."""
 
     url: str
+
+
+class EpicCode(BaseModel):
+    """What the user copied from Epic's page."""
+
+    pasted: Annotated[str, Field(max_length=5000)]
 
 
 class AccountChange(BaseModel):
@@ -136,6 +145,7 @@ async def list_accounts(
     )
     return StoresInfo(
         steam_ready=await steam_key(request.app.state.cipher, database) is not None,
+        epic_sign_in_url=epic.SIGN_IN_URL if request.app.state.cipher else None,
         accounts=[await _info(database, account, syncing) for account in accounts.all()],
     )
 
@@ -203,6 +213,52 @@ async def finish_steam_sign_in(
     return back("connected")
 
 
+@router.post("/epic", status_code=202)
+async def connect_epic(
+    request: Request, body: EpicCode, session: CurrentSession, database: Database
+) -> AccountInfo:
+    """Connect an Epic account, or renew its sign-in, and start a sync."""
+    syncs: BackgroundSyncs = request.app.state.syncs
+    http = request.app.state.http
+    if syncs.cipher is None:
+        raise HTTPException(409, "BASTNEXUS_SECRET_KEY is not set on the server")
+    code = epic.find_code(body.pasted)
+    if code is None:
+        raise HTTPException(422, "No code found. Copy everything that Epic shows")
+    await database.commit()
+    try:
+        signed_in = await epic.sign_in(http, code)
+    except SignedOutError:
+        raise HTTPException(
+            422, "Epic does not accept this code. Each works once, for a few minutes"
+        ) from None
+    except StoreError as error:
+        raise HTTPException(502, str(error)) from None
+    this = (StoreAccount.store == Store.EPIC) & (StoreAccount.external_id == signed_in.account_id)
+    await database.execute(
+        insert(StoreAccount)
+        .values(
+            id=uuid7(),
+            user_id=session.user_id,
+            store=Store.EPIC,
+            external_id=signed_in.account_id,
+            name=signed_in.name,
+        )
+        .on_conflict_do_nothing(index_elements=["store", "external_id"])
+    )
+    await database.commit()
+    account = (await database.scalars(select(StoreAccount).where(this))).one()
+    if account.user_id != session.user_id:
+        await epic.sign_out(http, signed_in.access_token)
+        raise HTTPException(409, "Another user here has already connected that Epic account")
+    await syncs.cancel(account.id)  # it could save the old sign-in over the new one
+    account.name = signed_in.name
+    account.credentials = syncs.encrypt(account.id, signed_in.refresh_token)
+    await database.commit()
+    syncs.start(account.id)
+    return await _info(database, account, frozenset({account.id}))
+
+
 @router.post("/accounts/{account_id}/sync", status_code=202)
 async def sync_account(
     account_id: UUID, request: Request, session: CurrentSession, database: Database
@@ -232,7 +288,13 @@ async def change_account(
 
 
 @router.delete("/accounts/{account_id}", status_code=204)
-async def disconnect_account(account_id: UUID, session: CurrentSession, database: Database) -> None:
+async def disconnect_account(
+    account_id: UUID, request: Request, session: CurrentSession, database: Database
+) -> None:
     """Disconnect the account and remove its games from the library."""
-    await database.delete(await _find(database, session.user_id, account_id))
+    await _find(database, session.user_id, account_id)
+    await database.commit()
+    syncs: BackgroundSyncs = request.app.state.syncs
+    await syncs.sign_out(account_id)
+    await database.execute(delete(StoreAccount).where(StoreAccount.id == account_id))
     await database.commit()

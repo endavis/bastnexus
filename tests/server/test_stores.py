@@ -26,7 +26,15 @@ from bastnexus.server.stores import background
 from bastnexus.server.stores.background import BackgroundSyncs
 from bastnexus.server.stores.routes import PendingSignIns
 
-from .conftest import ERIC_ON_STEAM, PASSWORD, SECRET_KEY, STEAM_KEY, FakeSteam, connect
+from .conftest import (
+    ERIC_ON_STEAM,
+    SECRET_KEY,
+    STEAM_KEY,
+    FakeSteam,
+    connect,
+    wait_for_syncs,
+    wait_until,
+)
 
 Browser = Callable[[], TestClient]
 ORIGIN = {"Origin": "http://testserver"}
@@ -60,22 +68,6 @@ def connect_steam(client: TestClient, steam: FakeSteam, steam_id: str = ERIC_ON_
     return result
 
 
-def wait_for_syncs(client: TestClient) -> None:
-    def ended() -> bool:
-        accounts = client.get("/api/v1/stores").json()["accounts"]
-        return not any(found["is_syncing"] for found in accounts)
-
-    wait_until(ended)
-
-
-def wait_until(happened: Callable[[], bool]) -> None:
-    for _ in range(500):
-        if happened():
-            return
-        time.sleep(0.02)
-    raise AssertionError("it did not happen in time")
-
-
 def account(client: TestClient) -> dict[str, Any]:
     (found,) = client.get("/api/v1/stores").json()["accounts"]
     result: dict[str, Any] = found
@@ -101,16 +93,6 @@ def eric(admin: TestClient, steam: FakeSteam) -> TestClient:
     assert set_key(admin).status_code == 204
     assert connect_steam(admin, steam) == "connected"
     return admin
-
-
-@pytest.fixture
-def sam(admin: TestClient, browser: Browser) -> TestClient:
-    """A member, signed in on another browser."""
-    body = {"username": "sam", "password": PASSWORD}
-    assert admin.post("/api/v1/users", json={**body, "role": "member"}).status_code == 201
-    client = browser()
-    assert client.post("/api/v1/auth/login", json=body).status_code == 200
-    return client
 
 
 class TestSteamKey:

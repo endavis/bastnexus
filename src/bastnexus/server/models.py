@@ -96,6 +96,7 @@ class Store(StrEnum):
     """Where games are bought."""
 
     STEAM = "steam"
+    EPIC = "epic"
 
 
 class StoreAccount(Base):
@@ -110,6 +111,8 @@ class StoreAccount(Base):
     external_id: Mapped[str]
     """The store's own ID for the account, such as a 17-digit Steam ID."""
     name: Mapped[str]
+    credentials: Mapped[bytes | None] = mapped_column(LargeBinary)
+    """What renews the sign-in at the store, encrypted. Steam doesn't need any."""
     is_private: Mapped[bool] = mapped_column(server_default=false(), default=False)
     """Hides the account's games from everyone else."""
     synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -145,10 +148,23 @@ class StoreCopy(Base):
     game_id: Mapped[UUID] = mapped_column(
         ForeignKey("store_games.id", ondelete="CASCADE"), primary_key=True, index=True
     )
-    minutes_played: Mapped[int]
+    minutes_played: Mapped[int | None]
+    """Empty when the store doesn't say."""
     last_played_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     """When a complete sync first came back without the game."""
 
     account: Mapped[StoreAccount] = relationship()
     game: Mapped[StoreGame] = relationship()
+
+
+class EpicItem(Base):
+    """What Epic's catalog says about an item, kept because asking takes one request each."""
+
+    __tablename__ = "epic_items"
+
+    namespace: Mapped[str] = mapped_column(primary_key=True)
+    item_id: Mapped[str] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    is_game: Mapped[bool]
+    windows_app: Mapped[str | None]
