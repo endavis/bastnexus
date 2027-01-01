@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798843005178,
+  "lastUpdate": 1798844237522,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -367,6 +367,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.5721396280565055e-7",
             "extra": "mean: 1.490543520419341 usec\nrounds: 72088"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cd11765ca04f1ee45b328f576f306496eac16e28",
+          "message": "feat: connect GOG and show its games (merges PR #19, addresses #18)\n\n* feat: connect GOG and show its games (#18)\n\n- Users sign in at GOG and paste back the address it ends on; the code\n  for pasted sign-ins and renewals is shared with Epic\n- Check the list against the total that GOG reports\n- Read playtime from GOG's statistics page when it answers, and keep\n  known values when it doesn't\n- Show Open instead of Play, because Galaxy can only show a game's page\n\nAddresses #18\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n* fix: read GOG playtime when some games have none (#18)\n\nOne game with achievements but no playtime made every game unknown.\n\nAddresses #18\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T22:56:47Z",
+          "tree_id": "19dc4afac9a5f5ea2c4d5fdf7e136ac9ddeb41ed",
+          "url": "https://github.com/endavis/bastnexus/commit/cd11765ca04f1ee45b328f576f306496eac16e28"
+        },
+        "date": 1798844236875,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 5384759.171066169,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5757197781760205e-8",
+            "extra": "mean: 185.70932668136436 nsec\nrounds: 55813"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 905347.1619977461,
+            "unit": "iter/sec",
+            "range": "stddev: 7.029146061526358e-8",
+            "extra": "mean: 1.1045486659431198 usec\nrounds: 92200"
           }
         ]
       }
