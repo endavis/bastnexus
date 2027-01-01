@@ -6,7 +6,7 @@ RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM python:3.14-slim AS server
+FROM python:3.15-slim AS server
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -19,7 +19,7 @@ COPY README.md LICENSE ./
 COPY src/ src/
 RUN uv sync --locked --no-dev --extra server --no-editable
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.source="https://github.com/endavis/bastnexus" \
       org.opencontainers.image.description="A self-hosted game library that launches your games" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
