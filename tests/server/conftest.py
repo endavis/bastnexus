@@ -237,14 +237,89 @@ def epic() -> FakeEpic:
     return FakeEpic()
 
 
+class FakeGog:
+    """A stand-in for GOG with one account. Tests change what it owns and how it answers."""
+
+    PAGE = 2
+
+    def __init__(self) -> None:
+        self.code = "gog-code_1"
+        self.refresh_token = ""
+        self.access_token = ""
+        self.products: list[dict[str, Any]] = []
+        self.total: int | None = None
+        """Replaces the real total."""
+        self.stats: list[dict[str, Any]] = []
+        self.failing: dict[str, int] = {}
+        """Error codes to answer with, by a part of the path."""
+        self._tokens = 0
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        """Answer the server."""
+        path, query = request.url.path, request.url.params
+        for part, status in self.failing.items():
+            if part in path:
+                return httpx2.Response(status, json={})
+        if path == "/token":
+            return self._token(dict(query))
+        if request.headers["Authorization"] != f"Bearer {self.access_token}":
+            return httpx2.Response(302, headers={"Location": "/en##openlogin"})
+        if path == "/userData.json":
+            return httpx2.Response(200, json={"username": "eric/gog"})
+        number = int(query["page"])
+        if path.endswith("/games/stats"):
+            assert request.url.raw_path.startswith(b"/u/eric%2Fgog/")
+            items, pages = self._page(self.stats, number)
+            return httpx2.Response(200, json={"pages": pages, "_embedded": {"items": items}})
+        assert query["mediaType"] == "1"
+        items, pages = self._page(self.products, number)
+        total = len(self.products) if self.total is None else self.total
+        page = {"products": items, "totalPages": pages, "totalProducts": total}
+        return httpx2.Response(200, json=page)
+
+    def _page(self, entries: list[dict[str, Any]], number: int) -> tuple[list[dict[str, Any]], int]:
+        start = (number - 1) * self.PAGE
+        return entries[start : start + self.PAGE], -(-len(entries) // self.PAGE)
+
+    def _token(self, query: dict[str, str]) -> httpx2.Response:
+        by_code = query["grant_type"] == "authorization_code" and query["code"] == self.code
+        by_renewal = self.refresh_token and query.get("refresh_token") == self.refresh_token
+        if not by_code and not by_renewal:
+            return httpx2.Response(400, json={"error": "invalid_grant"})
+        if by_code:
+            self.code = "used"
+        self._tokens += 1
+        self.access_token = f"gog-access-{self._tokens}"
+        self.refresh_token = f"gog-refresh-{self._tokens}"
+        answer = {
+            "access_token": self.access_token,
+            "refresh_token": self.refresh_token,
+            "user_id": "4711",
+        }
+        return httpx2.Response(200, json=answer)
+
+
 @pytest.fixture
-def server(empty_database: Settings, steam: FakeSteam, epic: FakeEpic) -> Iterator[TestClient]:
+def gog() -> FakeGog:
+    """GOG, as the server sees it."""
+    return FakeGog()
+
+
+@pytest.fixture
+def server(
+    empty_database: Settings, steam: FakeSteam, epic: FakeEpic, gog: FakeGog
+) -> Iterator[TestClient]:
     """A new server without accounts, seen from a browser."""
     settings = empty_database.model_copy(update={"secret_key": SecretStr(SECRET_KEY)})
 
     def handle(request: httpx2.Request) -> httpx2.Response:
-        is_epic = request.url.host.endswith(".epicgames.com")
-        return epic.handle(request) if is_epic else steam.handle(request)
+        match request.url.host.split(".")[-2]:
+            case "epicgames":
+                return epic.handle(request)
+            case "gog":
+                return gog.handle(request)
+            case _:
+                return steam.handle(request)
 
     app = create_app(settings, httpx2.MockTransport(handle))
     with TestClient(app, headers={CSRF_HEADER: "1"}) as client:

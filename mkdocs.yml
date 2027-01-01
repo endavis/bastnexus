@@ -111,6 +111,7 @@ nav:
       - Accounts: usage/accounts.md
       - Steam: usage/steam.md
       - Epic: usage/epic.md
+      - GOG: usage/gog.md
       - Basics: usage/basics.md
       - CLI Guide: usage/cli.md
   - Development:

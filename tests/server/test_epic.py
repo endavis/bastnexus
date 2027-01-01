@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from bastnexus.server.encryption import Cipher
 from bastnexus.server.settings import Settings
 from bastnexus.server.stores import epic as epic_requests
+from bastnexus.server.stores import gog
 
 from .conftest import FakeEpic, connect, wait_for_syncs
 
@@ -20,7 +21,7 @@ CODE = "c0de" * 8
 
 
 def paste(client: TestClient, pasted: str = CODE) -> tuple[int, Any]:
-    response = client.post("/api/v1/stores/epic", json={"pasted": pasted})
+    response = client.post("/api/v1/stores/epic/connect", json={"pasted": pasted})
     if response.status_code == 202:
         wait_for_syncs(client)
     return response.status_code, response.json()
@@ -87,12 +88,13 @@ class TestConnecting:
         assert paste(admin)[0] == 502
 
     def test_needs_the_encryption_key(self, admin: TestClient) -> None:
-        assert admin.get("/api/v1/stores").json()["epic_sign_in_url"] == epic_requests.SIGN_IN_URL
+        urls = admin.get("/api/v1/stores").json()["sign_in_urls"]
+        assert urls == {"epic": epic_requests.SIGN_IN_URL, "gog": gog.SIGN_IN_URL}
         state = admin.app.state  # type: ignore[attr-defined]
         state.cipher = state.syncs.cipher = None
 
         assert paste(admin)[0] == 409
-        assert admin.get("/api/v1/stores").json()["epic_sign_in_url"] is None
+        assert admin.get("/api/v1/stores").json()["sign_in_urls"] == {}
 
     def test_one_epic_account_belongs_to_one_user(
         self, eric: TestClient, sam: TestClient, epic: FakeEpic

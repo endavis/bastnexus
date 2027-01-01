@@ -14,7 +14,10 @@ from urllib.parse import quote, urlencode
 
 from httpx2 import AsyncClient, HTTPError, Response
 
-from bastnexus.server.stores import SignedOutError, StoreError, clean_text
+from bastnexus.server.stores import Session, SignedOutError, StoreError, clean_text
+
+NAME = "Epic"
+WHAT_TO_COPY = "everything that Epic shows"
 
 _CLIENT = ("34a02cf8f4414e29b15921876da36f9a", "daafbccc737745039dffe53d94fc76cf")
 _OAUTH = "https://account-public-service-prod03.ol.epicgames.com/account/api/oauth"
@@ -26,16 +29,6 @@ _JWT = "eg1"  # Epic's name for the kind of token that its library service needs
 
 _REDIRECT = f"https://www.epicgames.com/id/api/redirect?clientId={_CLIENT[0]}&responseType=code"
 SIGN_IN_URL = f"https://www.epicgames.com/id/login?{urlencode({'redirectUrl': _REDIRECT})}"
-
-
-@dataclass(frozen=True)
-class Session:
-    """A sign-in at Epic."""
-
-    access_token: str
-    refresh_token: str
-    account_id: str
-    name: str
 
 
 @dataclass(frozen=True)

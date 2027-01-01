@@ -6,8 +6,8 @@
 
 A self-hosted game library that launches your games.
 
-> **Status: just started.** You can connect Steam and Epic, browse your games and start them. GOG
-> comes next. See the [roadmap](docs/architecture.md#15-roadmap).
+> **Status: just started.** You can connect Steam, Epic and GOG, browse your games and start
+> them. See the [roadmap](docs/architecture.md#15-roadmap).
 
 ## What it will do
 
@@ -30,7 +30,7 @@ docker compose up -d --build
 ```
 
 Open <http://localhost:8000>, then follow [Accounts](docs/usage/accounts.md) and
-[Steam](docs/usage/steam.md) or [Epic](docs/usage/epic.md). For Kubernetes, the chart is in `deploy/helm/bastnexus`; its
+[Steam](docs/usage/steam.md), [Epic](docs/usage/epic.md) or [GOG](docs/usage/gog.md). For Kubernetes, the chart is in `deploy/helm/bastnexus`; its
 `values.yaml` describes each setting.
 
 ## Working on it

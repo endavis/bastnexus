@@ -12,7 +12,7 @@ from sqlalchemy import func, or_, select
 from bastnexus.server.database import Database
 from bastnexus.server.models import Store, StoreAccount, StoreCopy, StoreGame, User
 from bastnexus.server.sessions import CurrentSession
-from bastnexus.server.stores import epic
+from bastnexus.server.stores import epic, gog
 
 router = APIRouter(prefix="/library", tags=["library"])
 
@@ -36,7 +36,8 @@ class Game(BaseModel):
     store: Store
     title: str
     launch_url: str | None
-    """Starts the game through the store's own program. Only for your own copies."""
+    """Starts the game through the store's own program. Only for your own copies. GOG Galaxy only
+    shows the game's page."""
     copies: list[Copy]
 
 
@@ -46,6 +47,8 @@ def _launch_url(game: StoreGame) -> str | None:
             return f"steam://rungameid/{game.store_id}"
         case Store.EPIC:
             return epic.launch_url(game.store_id)
+        case Store.GOG if game.store_id.isdecimal():
+            return gog.open_url(game.store_id)
         case _:
             return None
 

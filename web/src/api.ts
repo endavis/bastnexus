@@ -14,11 +14,12 @@ export interface Session {
   setup_required: boolean;
 }
 
-export type Store = "steam" | "epic";
+export type Store = "steam" | "epic" | "gog";
 
 export const STORE_NAMES: Record<Store, string> = {
   steam: "Steam",
   epic: "Epic",
+  gog: "GOG",
 };
 
 export interface StoreAccount {
@@ -34,7 +35,8 @@ export interface StoreAccount {
 
 export interface Stores {
   steam_ready: boolean;
-  epic_sign_in_url: string | null;
+  /** For the stores where the user pastes something back. */
+  sign_in_urls: Partial<Record<Store, string>>;
   accounts: StoreAccount[];
 }
 

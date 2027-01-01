@@ -16,7 +16,16 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from bastnexus.server.encryption import Cipher, WrongKeyError
 from bastnexus.server.models import Store, StoreAccount
 from bastnexus.server.server_settings import NO_STEAM_KEY, steam_key
-from bastnexus.server.stores import OwnedGame, StoreError, epic, epic_library, steam
+from bastnexus.server.stores import (
+    OwnedGame,
+    Session,
+    StoreError,
+    epic,
+    epic_library,
+    gog,
+    pasted,
+    steam,
+)
 from bastnexus.server.stores.sync import save_library
 
 logger = logging.getLogger(__name__)
@@ -127,8 +136,11 @@ class BackgroundSyncs:
                 case Store.STEAM:
                     games = await self._steam_games(database, account)
                 case Store.EPIC:
-                    session = await self._renew_epic(database, account)
+                    session = await self._renew(database, account)
                     games = await epic_library.owned_games(self._http, database, session)
+                case Store.GOG:
+                    session = await self._renew(database, account)
+                    games = await gog.owned_games(self._http, session)
             await save_library(database, account, games)
             await database.commit()
 
@@ -146,15 +158,16 @@ class BackgroundSyncs:
             raise StoreError("BASTNEXUS_SECRET_KEY is not set on the server")
         return self.cipher.encrypt(refresh_token, _purpose(account_id))
 
-    async def _renew_epic(self, database: AsyncSession, account: StoreAccount) -> epic.Session:
+    async def _renew(self, database: AsyncSession, account: StoreAccount) -> Session:
+        store = pasted.STORES[account.store]
         refresh_token = None
         if self.cipher and account.credentials:
             with suppress(WrongKeyError):
                 refresh_token = self.cipher.decrypt(account.credentials, _purpose(account.id))
         await database.commit()
         if refresh_token is None:
-            raise StoreError("The server's encryption key has changed. Connect Epic again")
-        session = await epic.renew(self._http, refresh_token)
+            raise StoreError(f"The server's encryption key has changed. Connect {store.NAME} again")
+        session = await store.renew(self._http, refresh_token)
         # Saved before anything else: the old one may not work again.
         account.credentials = self.encrypt(account.id, session.refresh_token)
         await database.commit()
@@ -172,9 +185,9 @@ class BackgroundSyncs:
         async with AsyncSession(self._engine, expire_on_commit=False) as database:
             account = await database.get(StoreAccount, account_id)
             if account is None or account.store != Store.EPIC:
-                return
+                return  # the others have nothing to end
             try:
-                session = await self._renew_epic(database, account)
+                session = await self._renew(database, account)
             except StoreError:
                 return
         await epic.sign_out(self._http, session.access_token)

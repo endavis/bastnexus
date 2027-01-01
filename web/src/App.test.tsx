@@ -271,7 +271,7 @@ test("connects Steam, and manages the account", async () => {
   session.user = sam;
   const stores = {
     steam_ready: true,
-    epic_sign_in_url: null,
+    sign_in_urls: {},
     accounts: [] as StoreAccount[],
   };
   answers["GET /stores"] = () => Response.json(stores);
@@ -322,7 +322,7 @@ test("shows how connecting Steam went, once", async () => {
   answers["GET /stores"] = () =>
     Response.json({
       steam_ready: false,
-      epic_sign_in_url: null,
+      sign_in_urls: {},
       accounts: [],
     });
   window.history.pushState(null, "", "/?steam=taken");
@@ -366,11 +366,11 @@ test("connects Epic with what the user copied", async () => {
   session.user = sam;
   const stores = {
     steam_ready: false,
-    epic_sign_in_url: "https://www.epicgames.com/id/login?x",
+    sign_in_urls: { epic: "https://www.epicgames.com/id/login?x" },
     accounts: [] as StoreAccount[],
   };
   answers["GET /stores"] = () => Response.json(stores);
-  answers["POST /stores/epic"] = () => {
+  answers["POST /stores/epic/connect"] = () => {
     stores.accounts = [{ ...steamAccount, store: "epic", name: "Sam" }];
     return Response.json(stores.accounts[0], { status: 202 });
   };
@@ -378,12 +378,29 @@ test("connects Epic with what the user copied", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Stores" }));
 
   const link = await screen.findByRole("link", { name: "Sign in at Epic" });
-  expect(link.getAttribute("href")).toBe(stores.epic_sign_in_url);
-  await fill({ "Text from Epic": '{"authorizationCode":"x"}' }, "Connect Epic");
+  expect(link.getAttribute("href")).toBe(stores.sign_in_urls.epic);
+  await fill(
+    { "Copied from Epic": '{"authorizationCode":"x"}' },
+    "Connect Epic",
+  );
 
   await screen.findByText("Epic: Sam");
   await screen.findByText("Epic is connected.");
-  expect(call("POST /stores/epic")?.body).toEqual({
+  expect(call("POST /stores/epic/connect")?.body).toEqual({
     pasted: '{"authorizationCode":"x"}',
   });
+});
+
+test("says that GOG games need one more click", async () => {
+  session.user = sam;
+  const url = "goggalaxy://openGameView/1207658787";
+  answers["GET /library"] = () =>
+    Response.json([{ ...portal, store: "gog", launch_url: url }]);
+  renderApp();
+
+  const open = await screen.findByRole("link", { name: "Open Portal" });
+  expect(open.getAttribute("href")).toBe(url);
+  fireEvent.click(open);
+
+  await screen.findByText(/Press Play there/);
 });

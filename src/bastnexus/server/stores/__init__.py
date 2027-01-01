@@ -18,6 +18,17 @@ class SignedOutError(StoreError):
     """The store no longer accepts the user's sign-in."""
 
 
+@dataclass(frozen=True)
+class Session:
+    """A user's sign-in at a store."""
+
+    access_token: str
+    refresh_token: str
+    account_id: str
+    name: str = ""
+    """What the store calls the user. Only filled in when they sign in."""
+
+
 def clean_text(value: object) -> str:
     """Make *value* safe to store: PostgreSQL has no zero bytes in its texts."""
     return str(value or "").replace("\0", "").strip()

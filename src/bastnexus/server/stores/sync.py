@@ -66,7 +66,9 @@ async def save_library(
                     "minutes_played": func.coalesce(
                         add_copy.excluded.minutes_played, StoreCopy.minutes_played
                     ),
-                    "last_played_at": add_copy.excluded.last_played_at,
+                    "last_played_at": func.coalesce(
+                        add_copy.excluded.last_played_at, StoreCopy.last_played_at
+                    ),
                     "removed_at": None,
                 },
             ),

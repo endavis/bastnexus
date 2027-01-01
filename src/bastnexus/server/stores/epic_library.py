@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bastnexus.server.models import EpicItem
-from bastnexus.server.stores import OwnedGame, StoreError, epic
+from bastnexus.server.stores import OwnedGame, Session, StoreError, epic
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ _BATCH = 40
 
 
 async def owned_games(
-    http: AsyncClient, database: AsyncSession, session: epic.Session
+    http: AsyncClient, database: AsyncSession, session: Session
 ) -> list[OwnedGame]:
     """List every game, or raise: never returns part of a library.
 

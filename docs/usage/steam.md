@@ -21,7 +21,7 @@ An admin does this once.
 3. Get a free [Steam Web API key](https://steamcommunity.com/dev/apikey). Any domain name works there.
 4. Enter the Steam key on the **Settings** page. BastNexus tries it, then saves it encrypted. It is never shown again.
 
-Keep a copy of the encryption key. If it is lost or changed, the library stays, but the Steam key has to be entered again and Epic accounts connected again.
+Keep a copy of the encryption key. If it is lost or changed, the library stays, but the Steam key has to be entered again and Epic and GOG accounts connected again.
 
 ## Connect your account
 
