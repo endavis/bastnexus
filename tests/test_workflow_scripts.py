@@ -139,8 +139,8 @@ def test_matrix_for_many_versions_keeps_the_bookends_only(tmp_path: Path) -> Non
 def test_matrix_for_a_single_version_with_all_os_lists_each_os_once(tmp_path: Path) -> None:
     code, include, _ = _matrix(tmp_path, "3.12", "3.12", full="true", all_os="true")
     assert code == 0
-    assert len(include) == 3
-    assert len({(e["os"], e["python-version"]) for e in include}) == 3
+    assert len(include) == 2
+    assert len({(e["os"], e["python-version"]) for e in include}) == 2
 
 
 # --- dependabot-blocked-label.yml -----------------------------------------

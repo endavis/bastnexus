@@ -80,4 +80,4 @@ The template layers a small runtime package, a heavier set of development tools,
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/endavis/pyproject-template/blob/main/LICENSE) file for details.
+This project is licensed under the GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later) - see the [LICENSE](https://github.com/endavis/bastnexus/blob/main/LICENSE) file for details.

@@ -1,6 +1,6 @@
 {
-  "name": "Python 3.12 Development",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "name": "Python 3.14 Development",
+  "image": "mcr.microsoft.com/devcontainers/python:3.14",
 
   "features": {
     "ghcr.io/devcontainers/features/git:1": {},

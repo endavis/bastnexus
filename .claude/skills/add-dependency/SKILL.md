@@ -72,8 +72,9 @@ print("project_urls:", i.get("project_urls"))
 
 Then settle each of these. Write down what you find; Step 4 reports all of it.
 
-- **License.** It must be compatible with this project's license (`license` in `pyproject.toml`). A
-  missing license, or a copyleft one such as GPL or AGPL on a runtime dependency, is a finding to
+- **License.** It must be compatible with this project's license (`license` in `pyproject.toml`),
+  AGPL-3.0-or-later. Permissive, LGPL-3.0, GPL-3.0 and AGPL-3.0 licenses are fine. A missing license,
+  a GPL-2.0-only one, or one that restricts use (non-commercial, source-available) is a finding to
   report, not one to settle yourself.
 - **Python versions.** `requires_python` must allow every version this project supports; the
   classifiers in `pyproject.toml` list them.

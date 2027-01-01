@@ -3,7 +3,7 @@
 [![CI](https://github.com/endavis/bastnexus/actions/workflows/ci.yml/badge.svg)](https://github.com/endavis/bastnexus/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/endavis/bastnexus/branch/main/graph/badge.svg)](https://codecov.io/gh/endavis/bastnexus)
 [![PyPI version](https://badge.fury.io/py/bastnexus.svg)](https://badge.fury.io/py/bastnexus)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.14+](https://img.shields.io/badge/python-3.14+-blue.svg)](https://www.python.org/downloads/)
 
 A self-hosted game library that launches your games
 
@@ -48,7 +48,7 @@ Key documentation files:
 
 ### Prerequisites
 
-- Python 3.12+
+- Python 3.14+
 - [uv](https://github.com/astral-sh/uv) - Fast Python package installer
 - [direnv](https://direnv.net/) - Automatic environment variable loading (optional but recommended)
 
@@ -301,8 +301,8 @@ See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later) - see the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 
-- Add acknowledgments here
+Built from [pyproject-template](https://github.com/endavis/pyproject-template).

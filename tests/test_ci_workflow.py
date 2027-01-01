@@ -338,7 +338,7 @@ def _run_matrix(
 
 
 class TestOsMatrix:
-    """Pull requests skip macOS and old-Python Windows; other callers run all (#1190)."""
+    """Pull requests skip old-Python Windows, nothing runs macOS; other callers run all (#1190)."""
 
     def test_all_os_input_defaults_false_on_both_triggers(self) -> None:
         workflow = _load_workflow()
@@ -361,11 +361,10 @@ class TestOsMatrix:
     @_needs_bash
     def test_all_os_runs_bookends_everywhere(self, tmp_path: Path) -> None:
         pairs = _run_matrix(tmp_path, full_matrix="false", all_os="true")
-        assert len(pairs) == 6
+        assert len(pairs) == 4
         assert {os_name for os_name, _ in pairs} == {
             "ubuntu-latest",
             "windows-latest",
-            "macos-latest",
         }
 
     @_needs_bash
@@ -376,10 +375,10 @@ class TestOsMatrix:
     @_needs_bash
     def test_full_matrix_with_all_os_runs_every_version_everywhere(self, tmp_path: Path) -> None:
         pairs = _run_matrix(tmp_path, full_matrix="true", all_os="true")
-        assert len(pairs) == 12
+        assert len(pairs) == 8
         assert set(pairs) == {
             (os_name, version)
-            for os_name in ("ubuntu-latest", "windows-latest", "macos-latest")
+            for os_name in ("ubuntu-latest", "windows-latest")
             for version in ("3.11", "3.12", "3.13", "3.14")
         }
 
@@ -390,10 +389,10 @@ class TestOsMatrix:
         pairs = _run_matrix(
             tmp_path, full_matrix="true", all_os="true", oldest="3.13", newest="3.14"
         )
-        assert len(pairs) == 6
+        assert len(pairs) == 4
         assert set(pairs) == {
             (os_name, version)
-            for os_name in ("ubuntu-latest", "windows-latest", "macos-latest")
+            for os_name in ("ubuntu-latest", "windows-latest")
             for version in ("3.13", "3.14")
         }
 
@@ -427,7 +426,6 @@ class TestOsMatrix:
             ("release.yml", "test"),
             ("testpypi.yml", "test"),
             ("ci-full-matrix.yml", "dispatch"),
-            ("nightly-matrix.yml", "test"),
         ):
             data = yaml.safe_load((workflows / name).read_text(encoding="utf-8"))
             assert data["jobs"][job]["with"]["all_os"] is True, name
@@ -548,7 +546,6 @@ class TestCodecovOptIn:
             ("release.yml", "test"),
             ("testpypi.yml", "test"),
             ("ci-full-matrix.yml", "dispatch"),
-            ("nightly-matrix.yml", "test"),
         ):
             data = yaml.safe_load((workflows / name).read_text(encoding="utf-8"))
             granted = [data.get("permissions"), data["jobs"][job].get("permissions")]

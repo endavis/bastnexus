@@ -39,12 +39,11 @@ doit code_coverage
 
 ### Active Support
 
-Only the **last 3 major Python versions** are actively supported. This means:
-- Bug fixes and new features are tested against these versions
-- CI runs these versions on every PR (using bookend strategy - oldest + newest)
-- Documentation and examples target these versions
+BastNexus supports **one Python version at a time**, for both the server and the agent. `uv` and the container image supply it, so users never install Python themselves. Raise it with the `python-version-bump` skill.
 
-**Current active versions:** Python 3.12, 3.13, 3.14
+**Current active version:** Python 3.14
+
+The matrix below still works if a second version is ever added. macOS is not a supported client, so CI runs Linux and Windows only.
 
 ### Passive Compatibility
 
@@ -57,7 +56,7 @@ Older Python versions may continue to work but are not actively maintained:
 
 | Stage | Description | CI Testing |
 |-------|-------------|------------|
-| **Active** | Last 3 major versions | Every PR (bookend strategy) |
+| **Active** | The current version | Every PR (bookend strategy) |
 | **Passive** | Older versions still passing | On-demand (`full-matrix` label) |
 | **Deprecated** | Fails CI tests | Removed from matrix |
 
@@ -67,12 +66,11 @@ To balance test coverage with CI efficiency:
 
 | Run | Python Versions Tested | Operating systems | Jobs |
 |-----|----------------------|-------------------|------|
-| Pull request (default) | Bookends (oldest + newest) | Linux on both; Windows on the newest only | 3 |
-| `full-matrix` label | Every version, oldest through newest | all 3 (`all_os: true`) | 3 per version |
-| Release and TestPyPI | Bookends | all 3 (`all_os: true`) | 6 |
-| Nightly (`nightly-matrix.yml`, on `main`) | Bookends | all 3 (`all_os: true`) | 6 |
+| Pull request (default) | Bookends (oldest + newest) | Linux on both; Windows on the newest only | 2 with one version |
+| `full-matrix` label | Every version, oldest through newest | Linux and Windows (`all_os: true`) | 2 per version |
+| Release and TestPyPI | Bookends | Linux and Windows (`all_os: true`) | 2 per version |
 
-`ci.yml` takes an `all_os` boolean input (default `false`) beside `full_matrix`. A pull request leaves it off, so macOS and the older-Python Windows runs happen nightly and at release, not on every push. A nightly failure opens or updates an `automated` issue titled "Nightly OS matrix failed on main". A manual dispatch with `full_matrix` but not `all_os` tests only the middle versions, and its setup job fails when there are none (#1377).
+`ci.yml` takes an `all_os` boolean input (default `false`) beside `full_matrix`. A pull request leaves it off, so older-Python Windows runs happen at release, not on every push. A manual dispatch with `full_matrix` but not `all_os` tests only the middle versions, and its setup job fails when there are none (#1377).
 
 The **bookend strategy** tests the oldest and newest supported versions. If both pass, intermediate versions are assumed compatible. Use the `full-matrix` label when:
 - Making changes that might affect version compatibility
@@ -85,14 +83,14 @@ Python versions are configured in `.github/python-versions.json`:
 
 ```json
 {
-  "oldest": "3.12",
+  "oldest": "3.14",
   "newest": "3.14"
 }
 ```
 
 The CI workflow automatically derives:
 - **Bookends**: oldest + newest (tested on every PR)
-- **Middle versions**: everything between (with the bookends, tested on every OS when the `full-matrix` label is added)
+- **Middle versions**: everything between (with the bookends, tested on Linux and Windows when the `full-matrix` label is added)
 
 When updating supported versions, edit this config file - no workflow changes needed.
 
@@ -116,7 +114,7 @@ runs, and it already does what a hand-rolled `tests.yml` would:
 | | |
 | :--- | :--- |
 | **Matrix** | derived from `.github/python-versions.json` via `.github/actions/python-versions`, not hardcoded — so a version policy change moves one file |
-| **Platforms** | `ubuntu-latest` and `windows-latest` on pull requests, plus `macos-latest` when `all_os` is set (see [CI Matrix Strategy](#ci-matrix-strategy)) |
+| **Platforms** | `ubuntu-latest` and `windows-latest` (see [CI Matrix Strategy](#ci-matrix-strategy)) |
 | **Checks** | the `lint` and `docs` jobs run `doit` tasks, so CI and a local run cannot diverge; the `test` job calls `pytest` directly (see [Pipeline Jobs](#pipeline-jobs)) |
 | **Coverage** | two gates: `bastnexus` **and** `tools/` together (`fail_under` under `[tool.coverage.report]`), and `bastnexus` alone (`fail_under` under `[tool.package_coverage]`), both in `pyproject.toml` |
 | **Actions** | pinned to commit SHAs with a `# vX.Y.Z` comment (see [Action pinning](#action-pinning-and-workflow-permissions)) |

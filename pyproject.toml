@@ -6,22 +6,20 @@ build-backend = "hatchling.build"
 name = "bastnexus"
 description = "A self-hosted game library that launches your games"
 readme = {file = "README.md", content-type = "text/markdown"}
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dynamic = ["version"]
 authors = [
     {name = "Eric Davis", email = "6662995+endavis@users.noreply.github.com"},
 ]
-license = {file = "LICENSE"}
-keywords = ["keyword1", "keyword2"]
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+keywords = ["epic-games", "game-launcher", "game-library", "gog", "self-hosted", "steam"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "License :: OSI Approved :: MIT License",
-    "Intended Audience :: Developers",
-    "Topic :: Software Development :: Libraries",
+    "Intended Audience :: End Users/Desktop",
+    "Topic :: Games/Entertainment",
 ]
 dependencies = [
     "click>=8.5.1",
@@ -95,8 +93,15 @@ version-file = "src/bastnexus/_version.py"
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 extend-exclude = ["**/_version.py"]
+
+# Template-owned code keeps the template's floor: the hooks under tools/ run with the
+# system python3, and newer syntax would also make every template sync conflict.
+[tool.ruff.per-file-target-version]
+"tools/**/*.py" = "py312"
+"tests/*.py" = "py312"
+"tests/template/*.py" = "py312"
 
 [tool.ruff.lint]
 # Enable preview mode but require rules to be listed by exact code so we
@@ -131,7 +136,7 @@ indent-style = "space"
 line-ending = "lf"
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 disallow_untyped_defs = true
 warn_return_any = true
 warn_unused_configs = true
@@ -346,7 +351,7 @@ exclude = [
 ]
 venvPath = "."
 venv = ".venv"
-pythonVersion = "3.12"
+pythonVersion = "3.14"
 typeCheckingMode = "basic"
 useLibraryCodeForTypes = true
 reportMissingImports = true

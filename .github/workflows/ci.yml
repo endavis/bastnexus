@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       all_os:
-        description: 'Run every Python version on all three operating systems, not just Linux plus Windows on the newest.'
+        description: 'Run every Python version on Linux and Windows, not just Linux plus Windows on the newest.'
         required: false
         type: boolean
         default: false
@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
       all_os:
-        description: 'Run every Python version on all three operating systems, not just Linux plus Windows on the newest.'
+        description: 'Run every Python version on Linux and Windows, not just Linux plus Windows on the newest.'
         required: false
         type: boolean
         default: false
@@ -34,7 +34,7 @@ permissions:
 
 # One lane per pull request, keyed on its number: head_ref is only a branch name,
 # so two forks' PRs from same-named branches would cancel each other (#1522).
-# When ci.yml is called (full-matrix, nightly, testpypi, release), github.workflow
+# When ci.yml is called (full-matrix, testpypi, release), github.workflow
 # and github.event are the caller's, so a called run never shares a lane with the
 # PR's own "CI" run.
 concurrency:
@@ -100,13 +100,13 @@ jobs:
 
           # all_os=true: every version on every OS. Otherwise Linux for every
           # version, plus Windows (the platform that has caught real
-          # failures) on the newest version only; macOS runs nightly and on
-          # release (#1190).
+          # failures) on the newest version only. macOS is not a supported
+          # client, so nothing runs there.
           include=""
           for v in "${versions[@]}"; do
             oses=(ubuntu-latest)
             if [[ "$ALL_OS" == "true" ]]; then
-              oses=(ubuntu-latest windows-latest macos-latest)
+              oses=(ubuntu-latest windows-latest)
             elif [[ "$v" == "$newest" ]]; then
               oses+=(windows-latest)
             fi

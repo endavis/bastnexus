@@ -5,4 +5,8 @@ exclude = [
     "tools/doit/template_clean.py",
     "bootstrap.py",
     "README.template.md",
+    # This project is AGPL-3.0-or-later; the template is MIT.
+    "LICENSE",
+    # No macOS client, and one Python version: nothing left for a nightly run to add.
+    ".github/workflows/nightly-matrix.yml",
 ]

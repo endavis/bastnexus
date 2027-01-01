@@ -15,7 +15,7 @@ tags:
 
 ## Requirements
 
-- Python 3.12 or higher
+- Python 3.14 or higher
 - pip or uv
 
 ## Install from PyPI
@@ -100,7 +100,7 @@ pip uninstall bastnexus
 
 ### Python Version Issues
 
-Ensure you're using Python 3.12 or higher:
+Ensure you're using Python 3.14 or higher:
 
 ```bash
 python --version
@@ -109,7 +109,7 @@ python --version
 If you have multiple Python versions:
 
 ```bash
-python3.12 -m pip install bastnexus
+python3.14 -m pip install bastnexus
 ```
 
 ### Wrong Python in the Project Environment
