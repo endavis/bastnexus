@@ -31,7 +31,6 @@ pyproject.toml @endavis
 /tests/ @endavis
 
 # Examples
-/examples/ @endavis
 
 # Task automation
 dodo.py @endavis

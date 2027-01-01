@@ -175,10 +175,6 @@ nav:
       - ADR-9035 The recorded template commit is the base of a three-way sync check: decisions/9035-the-recorded-template-commit-is-the-base-of-a-three-way-sync-check.md
   - Reference:
       - API Reference: reference/api.md
-  - Examples:
-      - Overview: examples/README.md
-      - Add a Feature: examples/add-a-feature.md
-      - API Development: examples/api.md
   - All Documents: TABLE_OF_CONTENTS.md
 
 extra:

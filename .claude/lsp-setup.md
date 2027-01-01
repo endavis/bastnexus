@@ -50,7 +50,7 @@ Already done — `[tool.pyright]` in `pyproject.toml` sets `include`, `exclude`,
 Ask an agent to use the `LSP` tool against a known symbol:
 
 ```
-Use the LSP tool's goToDefinition on the `greet` symbol in src/.
+Use the LSP tool's goToDefinition on the `create_app` symbol in src/.
 ```
 
 A working setup returns the file path and line number near-instantly. A broken setup falls back to `Grep`.

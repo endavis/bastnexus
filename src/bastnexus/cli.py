@@ -20,7 +20,6 @@ from __future__ import annotations
 import click
 
 from bastnexus import __version__
-from bastnexus.core import greet as _greet
 
 _NO_SERVER = "The server is not installed: this copy of BastNexus lacks the 'server' extra."
 
@@ -29,19 +28,6 @@ _NO_SERVER = "The server is not installed: this copy of BastNexus lacks the 'ser
 @click.version_option(version=__version__)
 def main() -> None:
     """bastnexus command-line interface."""
-
-
-@main.command()
-@click.option(
-    "--name",
-    "-n",
-    default="World",
-    show_default=True,
-    help="Name to greet.",
-)
-def greet(name: str) -> None:
-    """Print a greeting for NAME."""
-    click.echo(_greet(name))
 
 
 @main.command()

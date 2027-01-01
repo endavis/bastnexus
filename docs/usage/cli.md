@@ -1,6 +1,6 @@
 ---
 title: CLI Guide
-description: The application's user-facing command-line interface and how to extend it
+description: The bastnexus command, and how to add to it
 audience:
   - users
   - contributors
@@ -11,192 +11,28 @@ tags:
 
 # CLI Guide
 
-## Purpose
-
-This page documents the **application's user-facing command-line
-interface** — the `bastnexus` console script shipped by the published
-package. It covers the entry point, the module layout, how to add new
-subcommands, and how to test them.
-
-This page does **not** cover `doit`, which is a contributor-only
-development task runner. For `doit` tasks, see the
-[Doit Tasks Reference](../development/doit-tasks-reference.md). For the
-architectural rationale behind the runtime/dev split, see
+The `bastnexus` command runs the server. It is not `doit`, which is only for developing BastNexus; see
 [Tooling Roles and Architectural Boundaries](../development/tooling-roles.md).
 
-## Quick reference
+| Command | Purpose |
+| --- | --- |
+| `bastnexus server` | Run the web server. `--host` and `--port` set the address, `127.0.0.1:8000` by default |
+| `bastnexus reset-password <username>` | Set a [forgotten password](accounts.md#forgotten-passwords) |
+| `bastnexus --version` | Show the version |
 
-After installing the package, the `bastnexus` command is available on
-your `PATH`:
+Both commands need the `server` extra. Add `--help` to any command for its options. In a checkout,
+put `uv run` in front.
 
-```bash
-$ bastnexus greet
-Hello, World!
+## Adding a command
 
-$ bastnexus greet --name Python
-Hello, Python!
+The command is built with [click](https://click.palletsprojects.com/), for the reasons in
+[ADR-9014](../decisions/9014-use-click-for-application-cli.md). Every command is in
+`src/bastnexus/cli.py`, as a function decorated with `@main.command()`.
 
-$ bastnexus greet -n Python
-Hello, Python!
-
-$ bastnexus --version
-bastnexus, version 0.0.0
-```
-
-`bastnexus server` runs the web server, and `bastnexus reset-password <username>` sets a
-[forgotten password](accounts.md#forgotten-passwords). Both need the `server` extra.
-
-During development, prefix invocations with `uv run` to use the project
-virtual environment:
-
-```bash
-uv run bastnexus greet --name Python
-```
-
-## Entry point and module layout
-
-The CLI is registered in `pyproject.toml` as a console script:
-
-```toml
-[project.scripts]
-bastnexus = "bastnexus.cli:main"
-```
-
-The script name on the left (`bastnexus`) is the hyphen-cased
-distribution name. The value on the right points at the `main` function
-in `src/bastnexus/cli.py`. When the package is installed (via `uv
-sync`, `pip install`, etc.), the build backend generates an executable
-shim that calls `bastnexus.cli.main()`.
-
-The CLI module lives at `src/bastnexus/cli.py` and is a single file
-for the baseline template. Larger projects may split it into a
-`cli/` package with one file per subcommand group.
-
-## How the CLI is structured
-
-The CLI uses [click](https://click.palletsprojects.com/) as its
-framework. The top-level entry point is a `click.Group` named `main`, and
-subcommands attach to it via the `@main.command()` decorator:
-
-```python
-import click
-
-from bastnexus import __version__
-from bastnexus.core import greet as _greet
-
-
-@click.group()
-@click.version_option(version=__version__)
-def main() -> None:
-    """bastnexus command-line interface."""
-
-
-@main.command()
-@click.option("--name", "-n", default="World", show_default=True, help="Name to greet.")
-def greet(name: str) -> None:
-    """Print a greeting for NAME."""
-    click.echo(_greet(name))
-```
-
-Key properties:
-
-- **`main` is a `click.Group`.** This is what `[project.scripts]` points
-  at. It has no behavior of its own — it dispatches to subcommands.
-- **`@click.version_option(version=__version__)`** wires up `--version`
-  with the package's own `__version__`, which is derived from the git tag,
-  so the version never drifts out of sync with it. It needs no distribution
-  lookup, so it works when the PyPI name differs from the import name.
-- **Subcommands call into the runtime package.** The `greet` command
-  delegates to `bastnexus.core.greet`. The CLI layer handles parsing
-  and output; the core module owns the logic. This keeps the core
-  testable without invoking click and makes the CLI a thin presentation
-  layer.
-
-For the rationale behind choosing click (versus `argparse` or `typer`),
-see [ADR-9014: Use click for application CLI](../decisions/9014-use-click-for-application-cli.md).
-
-## How to add a new subcommand
-
-1. **Open `src/bastnexus/cli.py`.**
-2. **Write a function decorated with `@main.command()`.** Add options
-   and arguments with `@click.option` / `@click.argument`.
-3. **Delegate to a function in the runtime package.** Do not put business
-   logic in `cli.py` — call into `bastnexus.core` (or a new module)
-   and use the CLI function as a thin adapter.
-4. **Add tests in `tests/test_cli.py`** (see [Testing CLI commands](#testing-cli-commands)
-   below).
-
-Hypothetical example, not shipped: adding a `shout` subcommand that uppercases a name and greets
-it loudly.
-
-```python
-# src/bastnexus/cli.py
-
-@main.command()
-@click.argument("name")
-@click.option("--exclaim", "-e", default=1, show_default=True, help="Number of !s.")
-def shout(name: str, exclaim: int) -> None:
-    """Print an uppercase greeting for NAME."""
-    message = _greet(name.upper())
-    click.echo(message + "!" * (exclaim - 1))
-```
-
-Usage:
-
-<!-- doc-check: hypothetical -->
-
-```bash
-$ bastnexus shout python --exclaim 3
-Hello, PYTHON!!!
-```
-
-## Testing CLI commands
-
-Use click's in-process `CliRunner` to invoke the CLI without spawning a
-subprocess. This is faster than `subprocess.run`, has no shell-quoting
-pitfalls, and gives you direct access to exit codes and captured output.
-
-```python
-# tests/test_cli.py
-from click.testing import CliRunner
-
-from bastnexus.cli import main
-
-
-def test_greet_default_name() -> None:
-    """greet with no arguments prints the default greeting."""
-    runner = CliRunner()
-    result = runner.invoke(main, ["greet"])
-    assert result.exit_code == 0
-    assert result.output == "Hello, World!\n"
-
-
-def test_greet_custom_name_long_option() -> None:
-    """greet --name substitutes the provided name."""
-    runner = CliRunner()
-    result = runner.invoke(main, ["greet", "--name", "Python"])
-    assert result.exit_code == 0
-    assert result.output == "Hello, Python!\n"
-```
-
-What to cover for every new subcommand:
-
-- **Happy path** with default arguments (exit code 0, expected output).
-- **Each option**, long form and short form.
-- **`--help`** — exit code 0 and the option text appears.
-- **Error paths** — missing required arguments, invalid values. Click
-  returns a non-zero exit code and writes a usage message to
-  `result.output`.
-
-## See also
-
-- [Usage Guide](basics.md) — importing the package as a library.
-- [API Reference](../reference/api.md) — full API documentation.
-- [Doit Tasks Reference](../development/doit-tasks-reference.md) — the
-  contributor-only task runner. Not the same thing as this page.
-- [Tooling Roles and Architectural Boundaries](../development/tooling-roles.md) —
-  why runtime CLI and dev tooling are kept separate.
-- [ADR-9014: Use click for application CLI](../decisions/9014-use-click-for-application-cli.md)
-
-- [Add a Feature End-to-End](../examples/add-a-feature.md) —
-  narrative walkthrough of adding a module, CLI subcommand, tests, and docs.
+- **Keep the logic elsewhere.** `reset-password` checks its input and prints the result, while
+  `bastnexus.server.accounts` changes the password.
+- **Import server modules inside the function.** The agent is installed without them, and the command
+  must still start.
+- **Raise `click.ClickException` for errors people can fix.** It prints the message and exits with 1.
+- **Test with click's `CliRunner`,** as `tests/test_cli.py` and `tests/server/test_reset_password.py` do:
+  the normal case, each option and each error.

@@ -138,5 +138,3 @@ Run `/ghi-status`. It is read-only, has no side effects, and will tell you the c
 - [Per-stack rule files](rule-files.md) — the `.claude/rules/` pattern for Claude Code.
 - [`.github/instructions/` scaffold](../../../.github/instructions/README.md) — per-stack instruction-file pattern for GitHub Copilot.
 - [`.agents/skills/` scaffold](../../../.agents/skills/README.md) — per-stack rule-shaped skill pattern for Codex CLI.
-- <!-- TODO: wire this link up properly when #342 lands -->
-  For an end-to-end example of the *coding* side of a feature (creating a module, CLI subcommand, tests, and docs), see [the add-a-feature example](../../examples/add-a-feature.md) (tracked in [#342](https://github.com/endavis/pyproject-template/issues/342)).

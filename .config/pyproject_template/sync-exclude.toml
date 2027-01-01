@@ -12,4 +12,12 @@ exclude = [
     # Nothing is published to PyPI.
     ".github/workflows/testpypi.yml",
     "tests/test_testpypi_workflow.py",
+    # The template's sample code, and the guides and tests about it.
+    "src/bastnexus/core.py",
+    "examples/*",
+    "docs/examples/*",
+    "tests/test_core.py",
+    "tests/test_example.py",
+    "tests/template/test_properties.py",
+    "tests/benchmarks/test_bench_core.py",
 ]
