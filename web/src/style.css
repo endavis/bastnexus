@@ -45,12 +45,20 @@ form label {
   color: light-dark(#b00020, #ff8a80);
 }
 
-.users {
+.list {
   padding: 0;
   list-style: none;
 }
 
-.users li {
+.list li {
   padding: 0.75rem 0;
   border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.list li {
+  overflow-wrap: anywhere;
+}
+
+.end {
+  margin-left: auto;
 }

@@ -6,8 +6,8 @@
 
 A self-hosted game library that launches your games.
 
-> **Status: just started.** The server, web page and deployment files run, but there are no game
-> features yet. See the [roadmap](docs/architecture.md#15-roadmap).
+> **Status: just started.** You can connect Steam, browse your games and start them. Epic and GOG
+> come next. See the [roadmap](docs/architecture.md#15-roadmap).
 
 ## What it will do
 
@@ -25,11 +25,12 @@ No image has been published yet, so this builds one:
 
 ```bash
 cd deploy/compose
-cp .env.example .env    # then set BASTNEXUS_DATABASE_PASSWORD in .env
+cp .env.example .env    # then set the password and key in .env
 docker compose up -d --build
 ```
 
-Open <http://localhost:8000>. For Kubernetes, the chart is in `deploy/helm/bastnexus`; its
+Open <http://localhost:8000>, then follow [Accounts](docs/usage/accounts.md) and
+[Steam](docs/usage/steam.md). For Kubernetes, the chart is in `deploy/helm/bastnexus`; its
 `values.yaml` describes each setting.
 
 ## Working on it

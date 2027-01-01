@@ -102,7 +102,7 @@ export function Users({ me }: { me: User }) {
     <section>
       <h2>Users</h2>
       {users.error && <p role="alert">{users.error.message}</p>}
-      <ul className="users">
+      <ul className="list">
         {users.data?.map((user) => (
           <UserRow key={user.id} user={user} isMe={user.id === me.id} />
         ))}

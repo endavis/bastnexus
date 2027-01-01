@@ -14,6 +14,40 @@ export interface Session {
   setup_required: boolean;
 }
 
+export interface StoreAccount {
+  id: string;
+  store: "steam";
+  name: string;
+  is_private: boolean;
+  synced_at: string | null;
+  sync_error: string | null;
+  games: number;
+}
+
+export interface Stores {
+  steam_ready: boolean;
+  accounts: StoreAccount[];
+}
+
+export interface Game {
+  id: string;
+  store: "steam";
+  title: string;
+  launch_url: string | null;
+  copies: {
+    owner: string;
+    is_mine: boolean;
+    removed: boolean;
+    minutes_played: number;
+    last_played_at: string | null;
+  }[];
+}
+
+export interface ServerSettings {
+  can_store_secrets: boolean;
+  steam_key_set: boolean;
+}
+
 /** Calls the server. A failure becomes an Error whose message can be shown. */
 export async function api<T = void>(
   method: string,

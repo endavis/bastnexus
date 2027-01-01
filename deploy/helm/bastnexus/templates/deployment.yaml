@@ -54,6 +54,12 @@ spec:
                 secretKeyRef:
                   name: {{ include "bastnexus.secret" . }}
                   key: database-password
+            - name: BASTNEXUS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "bastnexus.secret" . }}
+                  key: secret-key
+                  optional: true
           ports:
             - name: http
               containerPort: 8000

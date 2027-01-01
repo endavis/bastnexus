@@ -10,7 +10,7 @@ tags:
 
 # Accounts
 
-Everyone in the household gets their own account. An **admin** manages users. A **member** manages only their own account.
+Everyone in the household gets their own account. An **admin** manages users. A **member** manages only their own account and stores.
 
 ## Set up a new server
 

@@ -18,9 +18,10 @@ The `bastnexus` command runs the server. It is not `doit`, which is only for dev
 | --- | --- |
 | `bastnexus server` | Run the web server. `--host` and `--port` set the address, `127.0.0.1:8000` by default |
 | `bastnexus reset-password <username>` | Set a [forgotten password](accounts.md#forgotten-passwords) |
+| `bastnexus generate-key` | Make a key for the [`BASTNEXUS_SECRET_KEY` setting](steam.md#set-up-the-server) |
 | `bastnexus --version` | Show the version |
 
-Both commands need the `server` extra. Add `--help` to any command for its options. In a checkout,
+`server` and `reset-password` need the `server` extra. Add `--help` to any command for its options. In a checkout,
 put `uv run` in front.
 
 ## Adding a command

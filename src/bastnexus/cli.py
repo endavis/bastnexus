@@ -17,6 +17,9 @@ with ``@main.command()``.
 
 from __future__ import annotations
 
+import base64
+import secrets
+
 import click
 
 from bastnexus import __version__
@@ -71,3 +74,12 @@ def reset_password(username: str, password: str) -> None:
     if not found:
         raise click.ClickException(f"There is no user named {username}")
     click.echo(f"The password for {username} was changed")
+
+
+@main.command("generate-key")
+def generate_key() -> None:
+    """Make a key for the BASTNEXUS_SECRET_KEY setting.
+
+    Keep a copy: without it, stores have to be connected again.
+    """
+    click.echo(base64.b64encode(secrets.token_bytes(32)).decode())

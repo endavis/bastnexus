@@ -1,0 +1,104 @@
+import { useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useState } from "react";
+
+import { api, type Game } from "./api";
+
+function playtime(minutes: number) {
+  if (minutes === 0) return "not played";
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.round(minutes / 60).toLocaleString()} h`;
+}
+
+function GameRow({ game }: { game: Game }) {
+  const [sent, setSent] = useState(false);
+  const removed = game.copies.some((copy) => copy.is_mine && copy.removed);
+
+  return (
+    <li>
+      <div className="row">
+        <strong>{game.title}</strong>
+        <small>
+          {game.copies
+            .map(
+              (copy) =>
+                `${copy.is_mine ? "You" : copy.owner}: ${playtime(copy.minutes_played)}`,
+            )
+            .join(", ")}
+        </small>
+        {game.launch_url && (
+          <a
+            className="end"
+            href={game.launch_url}
+            aria-label={`Play ${game.title}`}
+            onClick={() => setSent(true)}
+          >
+            Play
+          </a>
+        )}
+      </div>
+      {removed && <small>No longer in your Steam library</small>}
+      {sent && (
+        <p role="status">
+          Sent to Steam. If nothing happens, check that Steam is installed on
+          this PC and that your browser may open it. The game may also have
+          opened behind this window.
+        </p>
+      )}
+    </li>
+  );
+}
+
+export function Library() {
+  const { data, error } = useQuery({
+    queryKey: ["library"],
+    queryFn: () => api<Game[]>("GET", "/library"),
+  });
+  const [search, setSearch] = useState("");
+  const [onlyMine, setOnlyMine] = useState(false);
+  // Keeps typing smooth when the list is long.
+  const wanted = useDeferredValue(search).trim().toLowerCase();
+  const games = data?.filter(
+    (game) =>
+      game.title.toLowerCase().includes(wanted) &&
+      (!onlyMine || game.copies.some((copy) => copy.is_mine)),
+  );
+
+  return (
+    <section>
+      <h2>Library</h2>
+      {error && <p role="alert">{error.message}</p>}
+      {data?.length === 0 && (
+        <p>No games yet. Connect Steam on the Stores page.</p>
+      )}
+      {data && data.length > 0 && games && (
+        <>
+          <div className="row">
+            <input
+              type="search"
+              aria-label="Search games"
+              placeholder="Search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={onlyMine}
+                onChange={(event) => setOnlyMine(event.target.checked)}
+              />
+              Only my games
+            </label>
+            <span>
+              {games.length} {games.length === 1 ? "game" : "games"}
+            </span>
+          </div>
+          <ul className="list">
+            {games.map((game) => (
+              <GameRow key={game.id} game={game} />
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}

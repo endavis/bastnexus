@@ -9,7 +9,10 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "./App";
-import type { Session, User } from "./api";
+import type { Game, Session, StoreAccount, User } from "./api";
+import { leaveTo } from "./leave";
+
+vi.mock("./leave", () => ({ leaveTo: vi.fn() }));
 
 const eric: User = {
   id: "1",
@@ -29,6 +32,7 @@ beforeEach(() => {
   answers = {
     "GET /auth/session": () => Response.json(session),
     "GET /users": () => Response.json([eric, sam]),
+    "GET /library": () => Response.json([]),
   };
   calls = [];
   vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
@@ -200,4 +204,148 @@ test("changing your password sends both and empties the form", async () => {
   expect(
     screen.getByLabelText<HTMLInputElement>("Current password").value,
   ).toBe("");
+});
+
+const portal: Game = {
+  id: "g1",
+  store: "steam",
+  title: "Portal",
+  launch_url: "steam://rungameid/400",
+  copies: [
+    {
+      owner: "sam",
+      is_mine: true,
+      removed: false,
+      minutes_played: 90,
+      last_played_at: null,
+    },
+  ],
+};
+const steamAccount: StoreAccount = {
+  id: "a1",
+  store: "steam",
+  name: "Sam on Steam",
+  is_private: false,
+  synced_at: "2027-01-01T00:00:00Z",
+  sync_error: null,
+  games: 1,
+};
+
+test("the library can be searched, and plays only your own games", async () => {
+  session.user = sam;
+  const erics: Game = {
+    ...portal,
+    id: "g2",
+    title: "Hades",
+    launch_url: null,
+    copies: portal.copies.map((copy) => ({
+      ...copy,
+      owner: "Eric",
+      is_mine: false,
+    })),
+  };
+  answers["GET /library"] = () => Response.json([erics, portal]);
+  renderApp();
+
+  const play = await screen.findByRole("link", { name: "Play Portal" });
+  expect(play.getAttribute("href")).toBe("steam://rungameid/400");
+  expect(screen.getByText("Hades")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Play Hades" })).toBeNull();
+
+  fireEvent.click(play);
+  await screen.findByText(/Sent to Steam/);
+
+  fireEvent.click(screen.getByLabelText("Only my games"));
+  expect(screen.queryByText("Hades")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Only my games"));
+
+  fireEvent.change(screen.getByLabelText("Search games"), {
+    target: { value: "hades" },
+  });
+  await waitFor(() => expect(screen.queryByText("Portal")).toBeNull());
+  expect(screen.getByText("1 game")).toBeTruthy();
+});
+
+test("connects Steam, and manages the account", async () => {
+  session.user = sam;
+  const stores = { steam_ready: true, accounts: [] as StoreAccount[] };
+  answers["GET /stores"] = () => Response.json(stores);
+  answers["POST /stores/steam/sign-in"] = () =>
+    Response.json({ url: "https://steamcommunity.com/openid/login?x" });
+  renderApp();
+  fireEvent.click(await screen.findByRole("button", { name: "Stores" }));
+  expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Connect Steam" }));
+  await waitFor(() =>
+    expect(leaveTo).toHaveBeenCalledWith(
+      "https://steamcommunity.com/openid/login?x",
+    ),
+  );
+
+  answers["POST /stores/accounts/a1/sync"] = () => {
+    stores.accounts = [{ ...steamAccount, sync_error: "Steam is down" }];
+    return Response.json(stores.accounts[0]);
+  };
+  answers["PATCH /stores/accounts/a1"] = () => Response.json(steamAccount);
+  answers["DELETE /stores/accounts/a1"] = () =>
+    new Response(null, { status: 204 });
+  vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+  stores.accounts = [steamAccount];
+  cleanup();
+  renderApp();
+  fireEvent.click(await screen.findByRole("button", { name: "Stores" }));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Sync" }));
+  const alert = await screen.findByText(/Steam is down/);
+  expect(alert.getAttribute("role")).toBe("alert");
+  fireEvent.click(screen.getByLabelText(/^Private/));
+  await waitFor(() =>
+    expect(call("PATCH /stores/accounts/a1")?.body).toEqual({
+      is_private: true,
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+  await waitFor(() => expect(call("DELETE /stores/accounts/a1")).toBeTruthy());
+});
+
+test("shows how connecting Steam went, once", async () => {
+  session.user = sam;
+  answers["GET /stores"] = () =>
+    Response.json({ steam_ready: false, accounts: [] });
+  window.history.pushState(null, "", "/?steam=taken");
+  renderApp();
+
+  await screen.findByText(/already connected that Steam account/);
+  await screen.findByText(/An admin has to set up Steam/);
+  expect(window.location.search).toBe("");
+});
+
+test("an admin saves and removes the Steam key", async () => {
+  session.user = eric;
+  const settings = { can_store_secrets: false, steam_key_set: false };
+  answers["GET /settings"] = () => Response.json(settings);
+  answers["PUT /settings/steam-key"] = () => {
+    settings.steam_key_set = true;
+    return new Response(null, { status: 204 });
+  };
+  answers["DELETE /settings/steam-key"] = () => {
+    settings.steam_key_set = false;
+    return new Response(null, { status: 204 });
+  };
+  vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+  renderApp();
+  fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+  await screen.findByText("BASTNEXUS_SECRET_KEY");
+
+  settings.can_store_secrets = true;
+  cleanup();
+  renderApp();
+  fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+  await fill({ "Steam Web API key": "abc" }, "Save key");
+  await screen.findByText("A key is set.");
+  expect(call("PUT /settings/steam-key")?.body).toEqual({ key: "abc" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+  await screen.findByText("No key is set.");
 });

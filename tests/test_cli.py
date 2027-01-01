@@ -13,6 +13,7 @@ def test_help_lists_the_commands() -> None:
     assert result.exit_code == 0
     assert "server" in result.output
     assert "reset-password" in result.output
+    assert "generate-key" in result.output
 
 
 @pytest.mark.parametrize("command", [[], ["server"]])
