@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from bastnexus import __version__
+from bastnexus.server import accounts
+from bastnexus.server.database import migrate
+from bastnexus.server.passwords import Throttle
+from bastnexus.server.sessions import require_header
 from bastnexus.server.settings import Settings, load_settings
 
 logger = logging.getLogger(__name__)
@@ -36,7 +41,9 @@ async def live() -> Health:
     return Health(status="ok", version=__version__)
 
 
-@health.get("/ready", responses={503: {"description": "The database cannot be reached"}})
+@health.get(
+    "/ready", responses={503: {"description": "The database cannot be reached or is not ready"}}
+)
 async def ready(request: Request) -> Health:
     """Report that the server can do its work, which needs the database."""
     engine: AsyncEngine = request.app.state.engine
@@ -47,6 +54,8 @@ async def ready(request: Request) -> Health:
         # Logged, not returned: the message names the database host and user.
         logger.warning("Database check failed: %s", error)
         raise HTTPException(503, "The database cannot be reached") from None
+    if not request.app.state.ready:
+        raise HTTPException(503, "The database is not ready")
     return Health(status="ok", version=__version__)
 
 
@@ -63,6 +72,36 @@ def _serve_web(app: FastAPI, web_dir: Path) -> None:
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
+async def _prepare(app: FastAPI) -> None:
+    """Bring the database up to date, trying until it works."""
+    delay = 1
+    while True:
+        try:
+            await migrate(app.state.engine)
+            async with AsyncSession(app.state.engine) as database:
+                set_up = await accounts.has_users(database)
+        except (OperationalError, InterfaceError) as error:
+            logger.warning("The database cannot be reached yet: %s", error.orig)
+        except Exception:
+            logger.exception("The database could not be updated")
+        else:
+            break
+        await asyncio.sleep(delay)
+        delay = min(delay * 2, 15)
+    if not set_up:
+        app.state.setup_code = accounts.new_setup_code()
+        # A warning, because those are always shown.
+        logger.warning(
+            "No accounts yet. Open BastNexus and use this setup code: %s", app.state.setup_code
+        )
+    app.state.ready = True
+
+
+async def _database_down(_: Request, error: Exception) -> JSONResponse:
+    logger.warning("Database error: %s", error)
+    return JSONResponse({"detail": "The database cannot be reached"}, 503)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the application."""
     settings = settings or load_settings()
@@ -71,8 +110,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        preparing = asyncio.create_task(_prepare(app))
         yield
+        preparing.cancel()
+        with suppress(asyncio.CancelledError):
+            await preparing
         await engine.dispose()
 
     app = FastAPI(
@@ -84,7 +127,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.engine = engine
-    app.include_router(health, prefix="/api/v1")
+    app.state.ready = False
+    app.state.setup_code = None
+    app.state.throttle = Throttle()
+    app.add_exception_handler(OperationalError, _database_down)
+    for router in (health, accounts.auth, accounts.users):
+        app.include_router(router, prefix="/api/v1", dependencies=[Depends(require_header)])
     if settings.web_dir:
         _serve_web(app, settings.web_dir)
     return app

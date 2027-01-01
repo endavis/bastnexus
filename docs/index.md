@@ -11,7 +11,7 @@ tags:
 
 # BastNexus Documentation
 
-BastNexus is a self-hosted game library that launches your games. It has just been started and has no game features yet.
+BastNexus is a self-hosted game library that launches your games. It has just been started and has accounts, but no game features yet.
 
 - [Architecture](architecture.md): what it will do, how launching and store sync work, and the roadmap
 - [Contributing](https://github.com/endavis/bastnexus/blob/main/.github/CONTRIBUTING.md)
@@ -23,6 +23,7 @@ The usage guides and examples still describe the sample code that came with the 
 ### For Users
 
 - **[Installation](getting-started/installation.md)** - How to install the package
+- **[Accounts](usage/accounts.md)** - Setting up the first admin, adding people, and lost passwords
 - **[Usage Guide](usage/basics.md)** - How to use the package
 - **[CLI Guide](usage/cli.md)** - Command-line interface reference and how to add subcommands
 - **[API Reference](reference/api.md)** - Complete API documentation

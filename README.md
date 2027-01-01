@@ -41,8 +41,9 @@ uv run bastnexus server
 cd web && npm install && npm run dev
 ```
 
-The page says the database can't be reached until PostgreSQL is running and the
-`BASTNEXUS_DATABASE_*` variables point to it. `npm run lint`, `npm run typecheck` and `npm test`
+The page says the database isn't ready until PostgreSQL is running and the
+`BASTNEXUS_DATABASE_*` variables point to it. The first visit asks for the setup code from the
+server's log. `npm run lint`, `npm run typecheck` and `npm test`
 check the web UI.
 
 ## Documentation

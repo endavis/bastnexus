@@ -60,6 +60,8 @@ security = [
     "cyclonedx-bom>=9.0.2",
 ]
 server = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "fastapi>=0.170.9",
     "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.17.0",
@@ -319,6 +321,10 @@ pytest_add_cli_args_test_selection = [
 # mutmut passes -x to pytest itself. --assert=plain skips assertion rewriting,
 # which mutmut has no use for: it reads only whether the tests pass (#839).
 pytest_add_cli_args = ["--assert=plain"]
+
+# For developers: the server finds its migrations by itself.
+[tool.alembic]
+script_location = "%(here)s/src/bastnexus/server/migrations"
 
 [tool.commitizen]
 name = "cz_conventional_commits"

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -11,11 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from bastnexus.server.app import create_app
-from bastnexus.server.settings import Settings, load_settings
-
-needs_database = pytest.mark.skipif(
-    "BASTNEXUS_DATABASE_HOST" not in os.environ, reason="BASTNEXUS_DATABASE_HOST is not set"
-)
+from bastnexus.server.settings import Settings
 
 
 @pytest.fixture
@@ -51,10 +46,8 @@ def test_ready_fails_without_the_database_and_hides_why(client: TestClient) -> N
     assert response.json() == {"detail": "The database cannot be reached"}
 
 
-@needs_database
-def test_ready_with_the_database() -> None:
-    with TestClient(create_app(load_settings())) as client:
-        assert client.get("/api/v1/health/ready").status_code == 200
+def test_ready_with_the_database(server: TestClient) -> None:
+    assert server.get("/api/v1/health/ready").status_code == 200
 
 
 @pytest.mark.parametrize("path", ["/", "/games/42"])

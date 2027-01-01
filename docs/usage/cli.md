@@ -43,6 +43,9 @@ $ bastnexus --version
 bastnexus, version 0.0.0
 ```
 
+`bastnexus server` runs the web server, and `bastnexus reset-password <username>` sets a
+[forgotten password](accounts.md#forgotten-passwords). Both need the `server` extra.
+
 During development, prefix invocations with `uv run` to use the project
 virtual environment:
 

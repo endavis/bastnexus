@@ -8,3 +8,49 @@ main {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
+
+nav,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+nav [aria-current] {
+  font-weight: bold;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 24rem;
+}
+
+form label {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+[role="alert"] {
+  color: light-dark(#b00020, #ff8a80);
+}
+
+.users {
+  padding: 0;
+  list-style: none;
+}
+
+.users li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
