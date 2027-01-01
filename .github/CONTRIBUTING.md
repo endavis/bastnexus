@@ -373,7 +373,9 @@ Passing the message by file costs nothing and avoids the question entirely.
 
 ### Breaking Changes
 
-For breaking changes, include `BREAKING CHANGE:` in the footer:
+A breaking change is one that people running BastNexus must act on, such as a renamed setting, a
+removed command or a change to the REST API. Renaming Python code is not one: BastNexus is an
+application, and nobody imports it. For breaking changes, include `BREAKING CHANGE:` in the footer:
 
 ```
 refactor: change API to use async/await
@@ -382,10 +384,9 @@ BREAKING CHANGE: All public methods are now async.
 Update calling code to use `await`.
 ```
 
-When griffe reports an API break, CI looks for that footer in the commit messages of the PR. The
-PR description and the "Breaking change" checkbox do not count. The footer must start a line, in
-exactly the case `BREAKING CHANGE:`, followed by text; the `BREAKING-CHANGE:` hyphen form is not
-accepted.
+The changelog is made from the commit messages, so the PR description and the "Breaking change"
+checkbox do not count. Start a line with the footer, in exactly the case `BREAKING CHANGE:`,
+followed by text.
 
 A squash merge builds the commit body from the PR's commit messages, one `* <subject>` entry
 each, so a footer lands in the middle of the body. `cz bump` still sees it: it reads every line
