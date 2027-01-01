@@ -163,7 +163,7 @@ class TestSignIn:
         status, answer = paste(admin)
 
         assert status == 502
-        assert "epicgames.com" in answer["detail"]
+        assert "accepting new terms" in answer["detail"]
 
     @pytest.mark.parametrize("failing", [{}, {"sessions/kill": 500}, {"oauth/token": 500}])
     def test_disconnecting_signs_out_if_possible(
