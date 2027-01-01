@@ -274,7 +274,7 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 
 Entries from different stores that are the same IGDB game are joined, except those that an admin separated. Two entries from one store are never joined automatically. Details are refreshed every 30 days.
 
-Games that IGDB doesn't know still appear, under their store or file name, and still launch. Manual matches and edits are never overwritten by a refresh. Images are cached on the server so pages load without outside requests.
+Games that IGDB doesn't know still appear, under their store or file name, and still launch. Manual matches and edits are never overwritten by a refresh. Covers are fetched once and kept in the database, so browsers never contact IGDB. At about 264 x 374 pixels they are small, and this way they need no volume and are part of every backup.
 
 ## 8. Data model
 
@@ -289,6 +289,7 @@ The key point is to keep *the game*, *owning it*, *having files for it* and *hav
 | `server_secrets` | The server's own secrets, such as the Steam key, encrypted | Household |
 | `games` | One title, whichever stores sell it | Household |
 | `igdb_games` | What IGDB says about a game | Household |
+| `covers` | Cover images from IGDB | Household |
 | `store_copies` | Ownership of a store's game, with playtime | Store account |
 | `packages` | A hosted DRM-free game or ROM | Household |
 | `package_files` | Files in a package: path, size, SHA-256, role (installer, patch, disc, extra) | Household |
@@ -320,7 +321,7 @@ The app owns this folder. Names stay readable so the files remain useful without
 │   └── roms/<platform>/<title>-<id>/
 ├── bios/<platform>/
 ├── saves/<user-id>/<package-id>/
-├── media/                         # cached artwork, can be rebuilt
+├── media/                         # larger artwork, can be rebuilt
 ├── uploads/                       # incomplete uploads
 └── import/                        # drop folder for bulk import
 ```

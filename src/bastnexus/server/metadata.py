@@ -10,16 +10,16 @@ from datetime import UTC, datetime, timedelta
 from itertools import batched
 
 from httpx2 import AsyncClient
-from sqlalchemy import or_, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from bastnexus.server.database import Lock, lock
 from bastnexus.server.encryption import Cipher
-from bastnexus.server.igdb import Details, Igdb
+from bastnexus.server.igdb import Credentials, Details, Igdb, get_cover
 from bastnexus.server.matching import join_same
-from bastnexus.server.models import IgdbGame, Store, StoreGame
+from bastnexus.server.models import Cover, IgdbGame, Store, StoreGame
 from bastnexus.server.server_settings import igdb_credentials
 from bastnexus.server.stores import StoreError
 
@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 REFRESH_EVERY = timedelta(days=30)
 _CHECK_SECONDS = 10
 _RETRY_SECONDS = 600
+_COVERS_AT_ONCE = 5
 _BATCH = 50  # keeps the questions short, and the answers under IGDB's limit
 
 
@@ -82,16 +83,48 @@ class Metadata:
             entries = (await database.scalars(select(StoreGame).where(due))).all()
             # Ends the transaction, so that waiting for IGDB doesn't keep a connection busy.
             await database.commit()
-            if not entries:
-                return
-            if self._igdb is None or self._igdb.credentials != credentials:
-                self._igdb = Igdb(self._http, credentials)
-            for store in Store:
-                ours = [entry for entry in entries if entry.store == store]
-                for batch in batched(ours, _BATCH, strict=False):
-                    await self._look_up(database, self._igdb, store, batch)
-            await join_same(database)
+            if entries:
+                await self._look_up_all(database, credentials, entries)
+            await self._get_covers(database)
+
+    async def _look_up_all(
+        self, database: AsyncSession, credentials: Credentials, entries: Sequence[StoreGame]
+    ) -> None:
+        if self._igdb is None or self._igdb.credentials != credentials:
+            self._igdb = Igdb(self._http, credentials)
+        for store in Store:
+            ours = [entry for entry in entries if entry.store == store]
+            for batch in batched(ours, _BATCH, strict=False):
+                await self._look_up(database, self._igdb, store, batch)
+        await join_same(database)
+        await database.commit()
+
+    async def _get_covers(self, database: AsyncSession) -> None:
+        """Fetch the covers that are missing, and remove those that no game has any more."""
+        used = select(IgdbGame.cover).where(IgdbGame.cover.is_not(None))
+        await database.execute(
+            delete(Cover)
+            .where(Cover.image_id.not_in(used))
+            .execution_options(synchronize_session=False)
+        )
+        have = select(Cover.image_id)
+        missing = (await database.scalars(used.where(IgdbGame.cover.not_in(have)).distinct())).all()
+        await database.commit()
+        for batch in batched(missing, _COVERS_AT_ONCE, strict=False):
+            answers = await asyncio.gather(
+                *(get_cover(self._http, str(image_id)) for image_id in batch),
+                return_exceptions=True,
+            )
+            failures = [answer for answer in answers if isinstance(answer, BaseException)]
+            database.add_all(
+                Cover(image_id=image_id, image=answer)
+                for image_id, answer in zip(batch, answers, strict=True)
+                if not isinstance(answer, BaseException)
+            )
             await database.commit()
+            database.expunge_all()  # images need not stay in memory
+            if failures:
+                raise failures[0]
 
     async def _look_up(
         self, database: AsyncSession, igdb: Igdb, store: Store, entries: Sequence[StoreGame]
@@ -123,7 +156,7 @@ async def _save(database: AsyncSession, games: dict[int, Details]) -> None:
     if not games:
         return
     add = insert(IgdbGame)
-    fields = ("name", "summary", "released", "genres")
+    fields = ("name", "summary", "released", "genres", "cover")
     await database.execute(
         add.on_conflict_do_update(
             index_elements=["id"], set_={field: add.excluded[field] for field in fields}
@@ -135,6 +168,7 @@ async def _save(database: AsyncSession, games: dict[int, Details]) -> None:
                 "summary": game.summary,
                 "released": game.released,
                 "genres": list(game.genres),
+                "cover": game.cover,
             }
             for game in games.values()
         ],

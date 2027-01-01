@@ -27,6 +27,15 @@ let session: Session;
 let answers: Record<string, () => Response>;
 let calls: { request: string; body: unknown; headers: Headers }[];
 
+// jsdom can't open dialogs.
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function () {
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};
+
 beforeEach(() => {
   session = { user: null, setup_required: false };
   answers = {
@@ -72,6 +81,10 @@ async function fill(fields: Record<string, string>, submit: string) {
   }
   fireEvent.click(screen.getByRole("button", { name: submit }));
 }
+
+/** Opens a game's details from the library. */
+const choose = async (title: string) =>
+  fireEvent.click(await screen.findByRole("button", { name: title }));
 
 const call = (request: string) => calls.find((c) => c.request === request);
 
@@ -212,6 +225,7 @@ const portal: Game = {
   released: null,
   genres: [],
   summary: "",
+  cover: null,
   entries: [
     {
       id: "e1",
@@ -264,15 +278,18 @@ test("the library can be searched, and plays only your own games", async () => {
   answers["GET /library"] = () => Response.json([erics, portal]);
   renderApp();
 
-  const play = await screen.findByRole("link", {
-    name: "Play Portal with Steam",
-  });
-  expect(play.getAttribute("href")).toBe("steam://rungameid/400");
-  expect(screen.getByText("Hades")).toBeTruthy();
+  await choose("Hades");
+  expect(screen.getByText(/Eric, 2 h/)).toBeTruthy();
   expect(screen.queryByRole("link", { name: /Play Hades/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
 
+  await choose("Portal");
+  const play = screen.getByRole("link", { name: "Play Portal with Steam" });
+  expect(play.getAttribute("href")).toBe("steam://rungameid/400");
   fireEvent.click(play);
   await screen.findByText(/Sent to Steam/);
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
   fireEvent.click(screen.getByLabelText("Only my games"));
   expect(screen.queryByText("Hades")).toBeNull();
@@ -423,9 +440,8 @@ test("says that GOG games need one more click", async () => {
     Response.json([withEntries(portal, { store: "gog", launch_url: url })]);
   renderApp();
 
-  const open = await screen.findByRole("link", {
-    name: "Open Portal with GOG",
-  });
+  await choose("Portal");
+  const open = screen.getByRole("link", { name: "Open Portal with GOG" });
   expect(open.getAttribute("href")).toBe(url);
   fireEvent.click(open);
 
@@ -450,19 +466,20 @@ test("an admin joins and separates games", async () => {
   };
   renderApp();
 
-  const fix = await screen.findByLabelText("Fix match of Hades");
-  fireEvent.click(fix);
-  const [join] = screen.getAllByText("Join with another game");
-  fireEvent.click(join as HTMLElement);
+  await choose("Hades");
+  fireEvent.click(screen.getByText("Join with another game"));
   await screen.findByText(/same as Hades/);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Portal is the same game" }),
-  );
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+  await choose("Portal");
+  expect(call("POST /library/games/g2/join")).toBeUndefined();
+  confirm.mockReturnValue(true);
+  await choose("Portal");
 
-  const separate = await screen.findByText("Separate Epic (Portal)");
+  await screen.findByText("1 game");
+  await choose("Hades");
+  const separate = screen.getByText("Separate Epic (Portal)");
   expect(call("POST /library/games/g2/join")?.body).toEqual({ other_id: "g1" });
   expect(screen.queryByText(/same as Hades/)).toBeNull();
-  expect(screen.getByText("1 game")).toBeTruthy();
   fireEvent.click(separate);
   await waitFor(() =>
     expect(call("POST /library/entries/e9/separate")).toBeTruthy(),
@@ -474,7 +491,8 @@ test("members can't change matches", async () => {
   answers["GET /library"] = () => Response.json([portal]);
   renderApp();
 
-  await screen.findByText("Portal");
+  await choose("Portal");
+  expect(screen.getByRole("dialog")).toBeTruthy();
   expect(screen.queryByText("Fix match")).toBeNull();
 });
 
@@ -522,11 +540,16 @@ test("the library shows what IGDB knows", async () => {
     released: "2007-10-10",
     genres: ["Puzzle", "Shooter"],
     summary: "Think with portals.",
+    cover: "c1",
   };
   answers["GET /library"] = () => Response.json([known]);
   renderApp();
 
-  await screen.findByText("2007, Puzzle, Shooter");
-  expect(screen.getByLabelText("About Portal")).toBeTruthy();
+  await choose("Portal");
+  expect(document.querySelector("img")?.getAttribute("src")).toBe(
+    "/api/v1/library/covers/c1",
+  );
+  expect(screen.getByText("2007, Puzzle, Shooter")).toBeTruthy();
+  expect(screen.getByText("Think with portals.")).toBeTruthy();
   expect(screen.getByText("IGDB.com")).toBeTruthy();
 });

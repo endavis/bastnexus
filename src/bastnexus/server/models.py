@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import StrEnum
-from uuid import UUID, uuid7
+from uuid import UUID, uuid4, uuid7
 
 from sqlalchemy import (
     DateTime,
@@ -146,6 +146,20 @@ class IgdbGame(Base):
     summary: Mapped[str]
     released: Mapped[date | None]
     genres: Mapped[list[str]] = mapped_column(ARRAY(String))
+    cover: Mapped[str | None]
+    """The ``image_id`` of its cover."""
+
+
+class Cover(Base):
+    """A cover from IGDB, kept here so that browsers never have to ask there."""
+
+    __tablename__ = "covers"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    """Random: IGDB's own ID would let anyone test whether a private account has a game."""
+    image_id: Mapped[str] = mapped_column(unique=True)
+    image: Mapped[bytes | None] = mapped_column(LargeBinary)
+    """A JPEG. Empty when IGDB has none after all."""
 
 
 class StoreGame(Base):

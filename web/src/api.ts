@@ -58,10 +58,11 @@ export interface Entry {
 export interface Game {
   id: string;
   title: string;
-  /** Like "2007-08-21". This and the next two are empty if IGDB isn't set up. */
+  /** Like "2007-08-21". This and the next three are empty if IGDB isn't set up. */
   released: string | null;
   genres: string[];
   summary: string;
+  cover: string | null;
   entries: Entry[];
 }
 

@@ -4,7 +4,7 @@
 }
 
 main {
-  max-width: 60rem;
+  max-width: 80rem;
   margin: 0 auto;
   padding: 2rem 1rem;
 }
@@ -68,4 +68,50 @@ form label {
   top: 0;
   padding: 0.75rem 0;
   background: Canvas;
+}
+
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.covers button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.875rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.covers button:disabled {
+  opacity: 0.4;
+}
+
+.covers img,
+.no-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 264 / 374;
+  margin-bottom: 0.25rem;
+  border-radius: 0.25rem;
+  object-fit: cover;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.covers button:hover :is(img, .no-cover) {
+  filter: brightness(1.15);
+}
+
+dialog {
+  box-sizing: border-box;
+  width: min(40rem, 100% - 2rem);
+  overflow-wrap: anywhere;
 }

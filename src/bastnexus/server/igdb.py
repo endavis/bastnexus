@@ -19,6 +19,7 @@ from bastnexus.server.stores import KeyRefusedError, StoreError, clean_text
 
 SIGN_IN_URL = "https://id.twitch.tv/oauth2/token"  # an address, not a secret
 API = "https://api.igdb.com/v4"
+IMAGES = "https://images.igdb.com/igdb/image/upload"
 
 # IGDB allows 4 requests per second. They are sent one at a time, with this pause after each.
 _PAUSE_SECONDS = 0.3
@@ -27,7 +28,9 @@ _RENEW_EARLY_SECONDS = 3600
 
 _SOURCES = {Store.STEAM: 1, Store.GOG: 5, Store.EPIC: 26}
 _COMPUTERS = "(3,6,13,14)"  # Linux, Windows, DOS and Mac
-_DETAILS = ("name", "summary", "first_release_date", "genres.name")
+_DETAILS = ("name", "summary", "first_release_date", "genres.name", "cover.image_id")
+_JPEG = b"\xff\xd8\xff"
+_MOST_IMAGE_BYTES = 1_000_000
 _SAFE_ID = re.compile(r"[\w.-]+", re.ASCII)
 _REMOVED = re.compile(r'[™®©℠"\\]')
 _CANDIDATES = (
@@ -54,6 +57,8 @@ class Details:
     summary: str
     released: date | None
     genres: tuple[str, ...]
+    cover: str | None
+    """The ID of its cover image."""
 
 
 class _BadQueryError(StoreError):
@@ -62,13 +67,29 @@ class _BadQueryError(StoreError):
 
 def _details(entry: dict[str, Any]) -> Details:
     released = entry.get("first_release_date")
+    cover = str((entry.get("cover") or {}).get("image_id", ""))
     return Details(
         id=int(entry["id"]),
         name=clean_text(entry["name"]),
         summary=clean_text(entry.get("summary")),
         released=None if released is None else datetime.fromtimestamp(released, UTC).date(),
         genres=tuple(clean_text(genre["name"]) for genre in entry.get("genres", [])),
+        cover=cover if _SAFE_ID.fullmatch(cover) else None,
     )
+
+
+async def get_cover(http: AsyncClient, image_id: str) -> bytes | None:
+    """Fetch a cover of at most 264 x 374 pixels. Returns nothing if IGDB has no such image."""
+    try:
+        response = await http.get(f"{IMAGES}/t_cover_big/{image_id}.jpg")
+    except HTTPError:
+        raise StoreError("IGDB's images can't be reached") from None
+    if response.status_code == 404:
+        return None
+    if response.status_code != 200:
+        raise StoreError("IGDB answered with an error instead of a cover")
+    image = response.content
+    return image if image.startswith(_JPEG) and len(image) <= _MOST_IMAGE_BYTES else None
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 ---
 title: IGDB
-description: Adding release years, genres and summaries, and better matching, with IGDB
+description: Adding covers, release years, genres and summaries, and better matching, with IGDB
 audience:
   - users
   - administrators
@@ -12,7 +12,7 @@ tags:
 
 # IGDB
 
-[IGDB](https://www.igdb.com) is an online game database that belongs to Twitch. With it, BastNexus shows each game's release year, genres and a summary, and [joins games](library.md#games-in-several-stores) that stores name differently. It is optional: everything else works without it.
+[IGDB](https://www.igdb.com) is an online game database that belongs to Twitch. With it, BastNexus shows each game's cover, release year, genres and a summary, and [joins games](library.md#games-in-several-stores) that stores name differently. It is optional: everything else works without it.
 
 ## Set it up
 
@@ -34,5 +34,7 @@ Games that admins [separated](library.md#fix-a-match) stay separate, and two ent
 ## What IGDB learns
 
 Your server sends the titles and store IDs of the games in its library, including those from private accounts. It never sends who owns them.
+
+Your server also fetches the covers, and keeps them. Browsers get them from your server, and never contact IGDB.
 
 Removing the app under **Settings** stops this. Details that were found stay.

@@ -23,7 +23,7 @@ BastNexus is a self-hosted game library that launches your games. It has just be
 - **[Installation](getting-started/installation.md)** - How to install the package
 - **[Accounts](usage/accounts.md)** - Setting up the first admin, adding people, and lost passwords
 - **[Library](usage/library.md)** - Finding and starting games, and fixing wrong matches
-- **[IGDB](usage/igdb.md)** - Release years, genres, summaries and better matching
+- **[IGDB](usage/igdb.md)** - Covers, release years, genres, summaries and better matching
 - **[Steam](usage/steam.md)** - Setting up Steam, connecting an account, and who sees which games
 - **[Epic](usage/epic.md)** - Connecting an Epic Games account
 - **[GOG](usage/gog.md)** - Connecting a GOG account
