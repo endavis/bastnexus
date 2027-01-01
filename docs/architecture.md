@@ -60,7 +60,7 @@ A self-hosted web game library for a household. It shows everything you own in o
 | Kubernetes | Helm chart | [chosen] |
 | Homelab deployment | InfraFoundry installs the Helm chart | [chosen] |
 | Agent connection | Agent dials out to the server | [proposed] |
-| Background jobs | Queue stored in PostgreSQL, no Redis | [proposed] |
+| Background jobs | Tasks inside the server; no job queue until something needs one | [chosen] |
 | License | AGPL-3.0-or-later | [chosen] |
 | Name | BastNexus (`bastnexus` in code, images and charts) | [chosen] |
 
@@ -248,7 +248,7 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 
 **Rules**
 
-- Sync runs on a schedule and on demand, with one job per account. The schedule comes with the job queue; until then, Steam syncs when it is connected and on demand.
+- Sync runs on a schedule and on demand, with one job per account. An account is due 6 hours after its last sync, or 1 hour after a failed one.
 - A failed or partial sync never removes games. Neither does one that suddenly returns an empty library. A copy is marked "no longer owned" only after a complete, successful sync.
 - Expired logins show a "Reconnect" notice while the existing library keeps working.
 - Refresh tokens are encrypted (see [Security](#11-security)).
@@ -374,7 +374,7 @@ HTTPS through your reverse proxy is recommended everywhere. It is required for t
 - **Live updates:** server-sent events to the browser; WebSocket to agents.
 - **Framework:** FastAPI with Pydantic models.
 - **Database access:** SQLAlchemy, with Alembic migrations. The server applies them when it starts, and an advisory lock stops two instances from migrating at once. If the database is down, the server keeps trying and reports that it isn't ready.
-- **Jobs:** Procrastinate, a Python job queue stored in PostgreSQL, for syncs, metadata, hashing and cleanup. Hashing and other heavy work runs outside the web process so it can't stall requests.
+- **Jobs:** syncs run as tasks inside the server, which keeps the time of each account's last try in the database. There is only one server and a sync can always be repeated, so an interrupted one simply runs again after a restart. A job queue such as Procrastinate would add a package, tables and perhaps a second process. Decide on one in Phase 3, when hashing large files has to run outside the web process so it can't stall requests.
 - **Search:** PostgreSQL full-text and trigram search.
 - **UI:** React, TypeScript, Vite and TanStack Query, built into static files that the server serves.
 - **Python version:** one version, 3.15, for both server and agent.
@@ -386,7 +386,7 @@ src/bastnexus/
   server/            # accounts, settings, Steam and a plain library exist so far
     api/  auth/  library/  matching/  metadata/
     stores/{steam,epic,gog}/
-    files/  emulation/  jobs/  devices/
+    files/  emulation/  devices/
   agent/{detect,launch,install}/
   protocol/          # messages shared by server and agent
 web/                 # React app

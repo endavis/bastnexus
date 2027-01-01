@@ -13,21 +13,20 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bastnexus.server.database import Database
 from bastnexus.server.models import Store, StoreAccount, StoreCopy
-from bastnexus.server.server_settings import steam_key
+from bastnexus.server.server_settings import NO_STEAM_KEY, steam_key
 from bastnexus.server.sessions import CurrentSession, MaybeSession
 from bastnexus.server.stores import StoreError, steam
-from bastnexus.server.stores.sync import save_library
+from bastnexus.server.stores.background import BackgroundSyncs
 
 router = APIRouter(prefix="/stores", tags=["stores"])
 
 _ORIGIN = re.compile(r"https?://[A-Za-z0-9.\-]+(:[0-9]+)?|https?://\[[0-9A-Fa-f:.]+\](:[0-9]+)?")
-_NO_KEY = "An admin has to set up Steam first"
 
 
 @dataclass(frozen=True)
@@ -77,6 +76,7 @@ class AccountInfo(BaseModel):
     is_private: bool
     synced_at: datetime | None
     sync_error: str | None
+    is_syncing: bool
     games: int
 
 
@@ -99,14 +99,20 @@ class AccountChange(BaseModel):
     is_private: bool
 
 
-async def _info(database: AsyncSession, account: StoreAccount) -> AccountInfo:
+async def _info(
+    database: AsyncSession, account: StoreAccount, syncing: frozenset[UUID]
+) -> AccountInfo:
     games = await database.scalar(
         select(func.count()).where(
             StoreCopy.account_id == account.id, StoreCopy.removed_at.is_(None)
         )
     )
-    fields = AccountInfo.model_fields.keys() - {"games"}
-    return AccountInfo(games=games or 0, **{name: getattr(account, name) for name in fields})
+    fields = AccountInfo.model_fields.keys() - {"games", "is_syncing"}
+    return AccountInfo(
+        games=games or 0,
+        is_syncing=account.id in syncing,
+        **{name: getattr(account, name) for name in fields},
+    )
 
 
 async def _find(database: AsyncSession, user_id: UUID, account_id: UUID) -> StoreAccount:
@@ -116,32 +122,13 @@ async def _find(database: AsyncSession, user_id: UUID, account_id: UUID) -> Stor
     return account
 
 
-async def _sync(request: Request, database: AsyncSession, account: StoreAccount) -> None:
-    """Sync *account*, or save why that failed."""
-    http = request.app.state.http
-    account_id = account.id
-    try:
-        key = await steam_key(request.app.state.cipher, database)
-        # Ends the transaction, so that a slow store doesn't keep a database connection busy.
-        await database.commit()
-        if key is None:
-            raise StoreError(_NO_KEY)
-        await save_library(
-            database, account, await steam.owned_games(http, key, account.external_id)
-        )
-    except StoreError as error:
-        await database.rollback()
-        await database.execute(
-            update(StoreAccount).where(StoreAccount.id == account_id).values(sync_error=str(error))
-        )
-    await database.commit()
-
-
 @router.get("")
 async def list_accounts(
     request: Request, session: CurrentSession, database: Database
 ) -> StoresInfo:
     """List your own store accounts."""
+    syncs: BackgroundSyncs = request.app.state.syncs
+    syncing = syncs.running()
     accounts = await database.scalars(
         select(StoreAccount)
         .where(StoreAccount.user_id == session.user_id)
@@ -149,7 +136,7 @@ async def list_accounts(
     )
     return StoresInfo(
         steam_ready=await steam_key(request.app.state.cipher, database) is not None,
-        accounts=[await _info(database, account) for account in accounts.all()],
+        accounts=[await _info(database, account, syncing) for account in accounts.all()],
     )
 
 
@@ -159,7 +146,7 @@ async def start_steam_sign_in(
 ) -> SignInStart:
     """Begin connecting a Steam account."""
     if await steam_key(request.app.state.cipher, database) is None:
-        raise HTTPException(409, _NO_KEY)
+        raise HTTPException(409, NO_STEAM_KEY)
     # The address in the user's browser, which a proxy may hide from us in the other headers.
     origin = request.headers.get("Origin", "")
     if not _ORIGIN.fullmatch(origin):
@@ -173,7 +160,7 @@ async def start_steam_sign_in(
 async def finish_steam_sign_in(
     request: Request, session: MaybeSession, database: Database, state: str = ""
 ) -> RedirectResponse:
-    """Steam sends the browser here. Connects the account, syncs it and shows the page."""
+    """Steam sends the browser here. Connects the account, starts a sync and shows the page."""
 
     def back(result: str) -> RedirectResponse:
         return RedirectResponse(f"/?{urlencode({'steam': result})}", 303)
@@ -211,30 +198,37 @@ async def finish_steam_sign_in(
     if account.user_id != session.user_id:
         return back("taken")
     account.name = name
-    await _sync(request, database, account)
+    await database.commit()
+    request.app.state.syncs.start(account.id)
     return back("connected")
 
 
-@router.post("/accounts/{account_id}/sync")
+@router.post("/accounts/{account_id}/sync", status_code=202)
 async def sync_account(
     account_id: UUID, request: Request, session: CurrentSession, database: Database
 ) -> AccountInfo:
-    """Sync now. A failure is reported in ``sync_error`` and leaves the library as it was."""
-    user_id = session.user_id
-    await _sync(request, database, await _find(database, user_id, account_id))
-    database.expunge_all()  # read it again: it has changed, or may even be gone
-    return await _info(database, await _find(database, user_id, account_id))
+    """Start a sync. ``is_syncing`` becomes false when it ends, and ``sync_error`` says how."""
+    account = await _find(database, session.user_id, account_id)
+    syncs: BackgroundSyncs = request.app.state.syncs
+    syncs.start(account.id)
+    return await _info(database, account, frozenset({account.id}))
 
 
 @router.patch("/accounts/{account_id}")
 async def change_account(
-    account_id: UUID, body: AccountChange, session: CurrentSession, database: Database
+    account_id: UUID,
+    body: AccountChange,
+    request: Request,
+    session: CurrentSession,
+    database: Database,
 ) -> AccountInfo:
     """Hide the account's games from everyone else, or show them."""
+    syncs: BackgroundSyncs = request.app.state.syncs
+    syncing = syncs.running()
     account = await _find(database, session.user_id, account_id)
     account.is_private = body.is_private
     await database.commit()
-    return await _info(database, account)
+    return await _info(database, account, syncing)
 
 
 @router.delete("/accounts/{account_id}", status_code=204)

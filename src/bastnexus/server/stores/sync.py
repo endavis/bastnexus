@@ -84,4 +84,4 @@ async def save_library(
             .values(removed_at=now)
             .execution_options(synchronize_session=False)
         )
-    await database.execute(update(StoreAccount).where(this).values(synced_at=now, sync_error=None))
+    await database.execute(update(StoreAccount).where(this).values(synced_at=now))

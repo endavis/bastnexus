@@ -25,6 +25,7 @@ from bastnexus.server.passwords import Throttle
 from bastnexus.server.sessions import require_header
 from bastnexus.server.settings import Settings, load_settings
 from bastnexus.server.stores import routes as stores
+from bastnexus.server.stores.background import BackgroundSyncs
 
 logger = logging.getLogger(__name__)
 
@@ -121,11 +122,16 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        preparing = asyncio.create_task(_prepare(app))
+        async def work() -> None:
+            await _prepare(app)
+            await app.state.syncs.run_schedule()
+
+        working = asyncio.create_task(work())
         yield
-        preparing.cancel()
+        working.cancel()
         with suppress(asyncio.CancelledError):
-            await preparing
+            await working
+        await app.state.syncs.stop()
         await http.aclose()
         await engine.dispose()
 
@@ -143,6 +149,7 @@ def create_app(
     app.state.throttle = Throttle()
     app.state.http = http
     app.state.cipher = Cipher(settings.encryption_key) if settings.encryption_key else None
+    app.state.syncs = BackgroundSyncs(engine, http, app.state.cipher)
     app.state.sign_ins = stores.PendingSignIns()
     app.add_exception_handler(OperationalError, _database_down)
     routers = (

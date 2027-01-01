@@ -16,6 +16,7 @@ from bastnexus.server.models import ServerSecret
 from bastnexus.server.sessions import require_admin
 from bastnexus.server.stores import KeyRefusedError, StoreError, steam
 
+NO_STEAM_KEY = "An admin has to set up Steam first"
 _STEAM_KEY = "steam-key"
 
 router = APIRouter(prefix="/settings", tags=["settings"], dependencies=[Depends(require_admin)])

@@ -27,9 +27,9 @@ Keep a copy of the encryption key. If it is lost or changed, the library stays, 
 
 Choose **Connect Steam** on the **Stores** page and sign in on Steam's own website. BastNexus never sees your password. A Steam account can be connected to only one user.
 
-Your games are synced right away. Choose **Sync** to do it again later; nothing syncs by itself yet.
+Your games sync in the background right away, and then every 6 hours. Choose **Sync** to do it sooner.
 
-- If a sync fails, the library stays as it was and the page says why.
+- If a sync fails, the library stays as it was, the page says why, and it is tried again after an hour.
 - A game that is no longer in your Steam account is marked, not deleted.
 - If Steam hides your library, open Steam's Privacy Settings and set "Game details" to Public.
 
