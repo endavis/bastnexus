@@ -4,6 +4,7 @@ import {
   api,
   STORE_NAMES,
   useChange,
+  type Store,
   type StoreAccount,
   type Stores as StoresInfo,
 } from "./api";
@@ -75,41 +76,60 @@ function AccountRow({ account }: { account: StoreAccount }) {
   );
 }
 
-function ConnectEpic({ url }: { url: string }) {
+type PastedStore = Exclude<Store, "steam">;
+
+const COPY_STEPS: Record<PastedStore, string> = {
+  epic: "Epic then shows a short block of text. Copy all of it.",
+  gog: "GOG then ends on an empty page. Copy its whole address from the address bar.",
+};
+
+function ConnectPasted({ store, url }: { store: PastedStore; url?: string }) {
+  const name = STORE_NAMES[store];
   const connect = useChange((fields: Record<string, string>) =>
-    api("POST", "/stores/epic", fields),
+    api("POST", `/stores/${store}/connect`, fields),
   );
 
   return (
     <>
-      <ol>
-        <li>
-          <a href={url} target="_blank" rel="noreferrer">
-            Sign in at Epic
-          </a>{" "}
-          in a new tab. BastNexus never sees your password.
-        </li>
-        <li>
-          Epic then shows a short block of text. Copy all of it. Don&apos;t
-          share it with anyone: it gives access to your Epic account.
-        </li>
-        <li>Paste it here within a few minutes.</li>
-      </ol>
-      <Form
-        submit="Connect Epic"
-        busy={connect.isPending}
-        error={connect.error}
-        onSubmit={connect.mutateAsync}
-      >
-        <Field
-          label="Text from Epic"
-          name="pasted"
-          type="password"
-          autoComplete="off"
-          maxLength={5000}
-        />
-      </Form>
-      {connect.isSuccess && <p role="status">Epic is connected.</p>}
+      <h3>{name}</h3>
+      {!url && (
+        <p>
+          An admin has to set <code>BASTNEXUS_SECRET_KEY</code> on the server
+          first.
+        </p>
+      )}
+      {url && (
+        <>
+          <ol>
+            <li>
+              <a href={url} target="_blank" rel="noreferrer">
+                Sign in at {name}
+              </a>{" "}
+              in a new tab. BastNexus never sees your password.
+            </li>
+            <li>
+              {COPY_STEPS[store]} Don&apos;t share it with anyone: it gives
+              access to your {name} account.
+            </li>
+            <li>Paste it here within a few minutes.</li>
+          </ol>
+          <Form
+            submit={`Connect ${name}`}
+            busy={connect.isPending}
+            error={connect.error}
+            onSubmit={connect.mutateAsync}
+          >
+            <Field
+              label={`Copied from ${name}`}
+              name="pasted"
+              type="password"
+              autoComplete="off"
+              maxLength={5000}
+            />
+          </Form>
+          {connect.isSuccess && <p role="status">{name} is connected.</p>}
+        </>
+      )}
     </>
   );
 }
@@ -159,14 +179,12 @@ export function Stores({ steamResult }: { steamResult: string | null }) {
         </>
       )}
       {connect.error && <p role="alert">{connect.error.message}</p>}
-      {data && <h3>Epic</h3>}
-      {data?.epic_sign_in_url === null && (
-        <p>
-          An admin has to set <code>BASTNEXUS_SECRET_KEY</code> on the server
-          first.
-        </p>
+      {data && (
+        <>
+          <ConnectPasted store="epic" url={data.sign_in_urls.epic} />
+          <ConnectPasted store="gog" url={data.sign_in_urls.gog} />
+        </>
       )}
-      {data?.epic_sign_in_url && <ConnectEpic url={data.epic_sign_in_url} />}
     </section>
   );
 }

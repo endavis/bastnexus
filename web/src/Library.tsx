@@ -13,6 +13,8 @@ function playtime(minutes: number | null) {
 function GameRow({ game }: { game: Game }) {
   const [sent, setSent] = useState(false);
   const store = STORE_NAMES[game.store];
+  // GOG Galaxy can't be told to start a game, only to show it.
+  const action = game.store === "gog" ? "Open" : "Play";
   const removed = game.copies.some((copy) => copy.is_mine && copy.removed);
 
   return (
@@ -32,19 +34,22 @@ function GameRow({ game }: { game: Game }) {
           <a
             className="end"
             href={game.launch_url}
-            aria-label={`Play ${game.title}`}
+            aria-label={`${action} ${game.title}`}
             onClick={() => setSent(true)}
           >
-            Play
+            {action}
           </a>
         )}
       </div>
       {removed && <small>No longer in your {store} library</small>}
       {sent && (
         <p role="status">
-          Sent to {store}. If nothing happens, check that {store} is installed
-          on this PC and that your browser may open it. The game may also have
-          opened behind this window.
+          Sent to {store}.{" "}
+          {game.store === "gog" &&
+            "GOG Galaxy shows the game's page. Press Play there. "}
+          If nothing happens, check that {store} is installed on this PC and
+          that your browser may open it. It may also have opened behind this
+          window.
         </p>
       )}
     </li>

@@ -15,6 +15,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
 - [Epic](usage/epic.md) - Connecting an Epic Games account, and what to do when Epic signs BastNexus out
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
+- [GOG](usage/gog.md) - Connecting a GOG account, and why its games need one more click
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
 - [Steam](usage/steam.md) - Setting up Steam, connecting an account, and who sees which games
 <!-- END:audience=users -->
@@ -164,6 +165,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Epic](usage/epic.md) - Connecting an Epic Games account, and what to do when Epic signs BastNexus out
 - [First 5 Minutes with an AI Agent](development/ai/first-5-minutes.md) - Narrative walkthrough of the AI agent workflow from issue to merge
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
+- [GOG](usage/gog.md) - Connecting a GOG account, and why its games need one more click
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
 - [Installation Guide](getting-started/installation.md) - How to install and set up your project
 - [LSP Tool and Diagnostic Noise](development/ai/lsp-tool.md) - What the LSP tool gives an AI agent, why pyright diagnostics arrive stale, and the two opt-outs agents can flip on themselves

@@ -97,6 +97,7 @@ class Store(StrEnum):
 
     STEAM = "steam"
     EPIC = "epic"
+    GOG = "gog"
 
 
 class StoreAccount(Base):

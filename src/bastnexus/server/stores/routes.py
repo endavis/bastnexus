@@ -22,7 +22,7 @@ from bastnexus.server.database import Database
 from bastnexus.server.models import Store, StoreAccount, StoreCopy
 from bastnexus.server.server_settings import NO_STEAM_KEY, steam_key
 from bastnexus.server.sessions import CurrentSession, MaybeSession
-from bastnexus.server.stores import SignedOutError, StoreError, epic, steam
+from bastnexus.server.stores import SignedOutError, StoreError, pasted, steam
 from bastnexus.server.stores.background import BackgroundSyncs
 
 router = APIRouter(prefix="/stores", tags=["stores"])
@@ -85,8 +85,9 @@ class StoresInfo(BaseModel):
     """A user's store accounts."""
 
     steam_ready: bool
-    epic_sign_in_url: str | None
-    """Where to sign in at Epic, if the server can store the result."""
+    sign_in_urls: dict[Store, str]
+    """Where to sign in and copy the result, for the stores that need that. Empty if the
+    server can't store it."""
     accounts: list[AccountInfo]
 
 
@@ -96,8 +97,8 @@ class SignInStart(BaseModel):
     url: str
 
 
-class EpicCode(BaseModel):
-    """What the user copied from Epic's page."""
+class PastedCode(BaseModel):
+    """What the user copied after signing in at a store."""
 
     pasted: Annotated[str, Field(max_length=5000)]
 
@@ -145,7 +146,9 @@ async def list_accounts(
     )
     return StoresInfo(
         steam_ready=await steam_key(request.app.state.cipher, database) is not None,
-        epic_sign_in_url=epic.SIGN_IN_URL if request.app.state.cipher else None,
+        sign_in_urls={store: module.SIGN_IN_URL for store, module in pasted.STORES.items()}
+        if request.app.state.cipher
+        else {},
         accounts=[await _info(database, account, syncing) for account in accounts.all()],
     )
 
@@ -213,34 +216,41 @@ async def finish_steam_sign_in(
     return back("connected")
 
 
-@router.post("/epic", status_code=202)
-async def connect_epic(
-    request: Request, body: EpicCode, session: CurrentSession, database: Database
+@router.post("/{store}/connect", status_code=202)
+async def connect_pasted(
+    store: Store,
+    request: Request,
+    body: PastedCode,
+    session: CurrentSession,
+    database: Database,
 ) -> AccountInfo:
-    """Connect an Epic account, or renew its sign-in, and start a sync."""
+    """Connect an Epic or GOG account, or renew its sign-in, and start a sync."""
+    module = pasted.STORES.get(store)
+    if module is None:
+        raise HTTPException(404, "This store is connected in another way")
     syncs: BackgroundSyncs = request.app.state.syncs
     http = request.app.state.http
     if syncs.cipher is None:
         raise HTTPException(409, "BASTNEXUS_SECRET_KEY is not set on the server")
-    code = epic.find_code(body.pasted)
+    code = module.find_code(body.pasted)
     if code is None:
-        raise HTTPException(422, "No code found. Copy everything that Epic shows")
+        raise HTTPException(422, f"No code found. Copy {module.WHAT_TO_COPY}")
     await database.commit()
     try:
-        signed_in = await epic.sign_in(http, code)
+        signed_in = await module.sign_in(http, code)
     except SignedOutError:
         raise HTTPException(
-            422, "Epic does not accept this code. Each works once, for a few minutes"
+            422, f"{module.NAME} does not accept this code. Each works once, for a few minutes"
         ) from None
     except StoreError as error:
         raise HTTPException(502, str(error)) from None
-    this = (StoreAccount.store == Store.EPIC) & (StoreAccount.external_id == signed_in.account_id)
+    this = (StoreAccount.store == store) & (StoreAccount.external_id == signed_in.account_id)
     await database.execute(
         insert(StoreAccount)
         .values(
             id=uuid7(),
             user_id=session.user_id,
-            store=Store.EPIC,
+            store=store,
             external_id=signed_in.account_id,
             name=signed_in.name,
         )
@@ -249,8 +259,10 @@ async def connect_epic(
     await database.commit()
     account = (await database.scalars(select(StoreAccount).where(this))).one()
     if account.user_id != session.user_id:
-        await epic.sign_out(http, signed_in.access_token)
-        raise HTTPException(409, "Another user here has already connected that Epic account")
+        await module.sign_out(http, signed_in.access_token)
+        raise HTTPException(
+            409, f"Another user here has already connected that {module.NAME} account"
+        )
     await syncs.cancel(account.id)  # it could save the old sign-in over the new one
     account.name = signed_in.name
     account.credentials = syncs.encrypt(account.id, signed_in.refresh_token)

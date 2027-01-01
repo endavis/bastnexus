@@ -11,7 +11,7 @@ tags:
 
 # BastNexus Documentation
 
-BastNexus is a self-hosted game library that launches your games. It has just been started and can list and start your Steam and Epic games. GOG comes next.
+BastNexus is a self-hosted game library that launches your games. It has just been started and can list your Steam, Epic and GOG games, and start them through each store's launcher.
 
 - [Architecture](architecture.md): what it will do, how launching and store sync work, and the roadmap
 - [Contributing](https://github.com/endavis/bastnexus/blob/main/.github/CONTRIBUTING.md)
@@ -24,6 +24,7 @@ BastNexus is a self-hosted game library that launches your games. It has just be
 - **[Accounts](usage/accounts.md)** - Setting up the first admin, adding people, and lost passwords
 - **[Steam](usage/steam.md)** - Setting up Steam, connecting an account, and who sees which games
 - **[Epic](usage/epic.md)** - Connecting an Epic Games account
+- **[GOG](usage/gog.md)** - Connecting a GOG account
 - **[Usage Guide](usage/basics.md)** - Development tasks, releases and troubleshooting
 - **[CLI Guide](usage/cli.md)** - The `bastnexus` command
 - **[API Reference](reference/api.md)** - The REST API and Python modules
