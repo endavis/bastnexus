@@ -50,6 +50,7 @@ dev = [
     "pytest-benchmark>=5.3.1",
     "mutmut>=3.10.0",
     "hypothesis>=6.177.3",
+    "httpx2>=2.18.4",
 ]
 security = [
     "pip-audit>=2.10.1",
@@ -57,6 +58,13 @@ security = [
     "pip>=26.3.1",
     "pip-licenses>=6.0.2",
     "cyclonedx-bom>=9.0.2",
+]
+server = [
+    "fastapi>=0.170.9",
+    "psycopg[binary]>=3.3.11",
+    "pydantic-settings>=2.17.0",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn>=0.58.0",
 ]
 
 [project.urls]
@@ -137,6 +145,7 @@ line-ending = "lf"
 
 [tool.mypy]
 python_version = "3.14"
+plugins = ["pydantic.mypy"]
 disallow_untyped_defs = true
 warn_return_any = true
 warn_unused_configs = true
@@ -253,7 +262,7 @@ skips = [
 ]
 
 [tool.codespell]
-skip = "tmp,.venv,.git,*.lock,*.pyc,__pycache__"
+skip = "tmp,node_modules,.venv,.git,*.lock,*.pyc,__pycache__"
 ignore-words-list = "crate"
 
 [tool.vulture]
@@ -305,6 +314,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_example.py",
     "tests/test_logging.py",
     "tests/template/test_properties.py",
+    "tests/server",
 ]
 # mutmut passes -x to pytest itself. --assert=plain skips assertion rewriting,
 # which mutmut has no use for: it reads only whether the tests pass (#839).

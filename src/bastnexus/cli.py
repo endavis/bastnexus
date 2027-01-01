@@ -40,3 +40,18 @@ def main() -> None:
 def greet(name: str) -> None:
     """Print a greeting for NAME."""
     click.echo(_greet(name))
+
+
+@main.command()
+@click.option("--host", default="127.0.0.1", show_default=True, help="Address to listen on.")
+@click.option("--port", default=8000, show_default=True, help="Port to listen on.")
+def server(host: str, port: int) -> None:
+    """Run the web server."""
+    try:
+        import uvicorn
+    except ImportError:
+        raise click.ClickException(
+            "The server is not installed. Install it with: uv tool install 'bastnexus[server]'"
+        ) from None
+
+    uvicorn.run("bastnexus.server.app:create_app", factory=True, host=host, port=port)

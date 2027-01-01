@@ -261,7 +261,7 @@ def _run_ci_complete(*, full_matrix: str, **results: str) -> int:
     ).returncode
 
 
-_JOBS = ("setup", "test", "coverage", "lint", "docs")
+_JOBS = ("setup", "test", "coverage", "lint", "docs", "web", "image", "chart")
 
 
 def _ci_complete_code(job: str, result: str, full_matrix: str) -> int:
@@ -285,7 +285,7 @@ class TestCiCompleteScript:
         assert _ci_complete_code(job, result, full_matrix) != 0
 
     @pytest.mark.parametrize("full_matrix", ["true", "false", ""])
-    @pytest.mark.parametrize("job", ["setup", "test", "lint", "docs"])
+    @pytest.mark.parametrize("job", ["setup", "test", "lint", "docs", "web", "image", "chart"])
     def test_skipped_job_other_than_coverage_fails(self, job: str, full_matrix: str) -> None:
         assert _ci_complete_code(job, "skipped", full_matrix) != 0
 

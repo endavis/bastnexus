@@ -1,0 +1,12 @@
+# Used by CI: every optional part turned on.
+existingSecret: bastnexus-secrets
+postgresql:
+  bundled: true
+service:
+  type: NodePort
+  nodePort: 30800
+ingress:
+  enabled: true
+  className: nginx
+  host: games.example.com
+  tlsSecret: games-tls

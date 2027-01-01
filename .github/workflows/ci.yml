@@ -226,7 +226,23 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    # The only job that runs the database tests: service containers need Linux.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: bastnexus
+          POSTGRES_USER: bastnexus
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bastnexus -h 127.0.0.1"
+          --health-interval 2s
+          --health-retries 30
     env:
+      BASTNEXUS_DATABASE_HOST: 127.0.0.1
+      BASTNEXUS_DATABASE_PASSWORD: ci-only
       HYPOTHESIS_PROFILE: ci
       # uv builds .venv from .python-version unless told otherwise (#1261).
       UV_PYTHON: ${{ needs.setup.outputs.newest }}
@@ -445,9 +461,85 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: uv run doit package_wheel_check
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        id: install
+        run: npm ci
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+
+      - name: Check types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+
+      - name: Run tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+
+      - name: Audit dependencies
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --audit-level=high
+
+  # Builds the image and starts it with PostgreSQL, the way a user would.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start with Docker Compose
+        env:
+          BASTNEXUS_DATABASE_PASSWORD: ci-only
+        run: docker compose -f deploy/compose/compose.yaml up --build --wait --wait-timeout 120
+
+      - name: Check the server and the web UI
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8000/api/v1/health/ready
+          curl --fail --silent --show-error http://127.0.0.1:8000/ | grep -q "<title>BastNexus</title>"
+
+      - name: Show the logs
+        if: failure()
+        env:
+          BASTNEXUS_DATABASE_PASSWORD: ci-only
+        run: docker compose -f deploy/compose/compose.yaml logs
+
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lint the Helm chart
+        run: helm lint --strict deploy/helm/bastnexus -f deploy/helm/bastnexus/ci-values.yaml
+
+      - name: Render the Helm chart
+        run: |
+          helm template test deploy/helm/bastnexus -f deploy/helm/bastnexus/ci-values.yaml > /dev/null
+          helm template test deploy/helm/bastnexus \
+            --set existingSecret=secrets --set database.host=db.example.com > /dev/null
+
   ci-complete:
     if: always()
-    needs: [setup, test, coverage, lint, docs]
+    needs: [setup, test, coverage, lint, docs, web, image, chart]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -460,12 +552,18 @@ jobs:
           coverage_result="${{ needs.coverage.result }}"
           lint_result="${{ needs.lint.result }}"
           docs_result="${{ needs.docs.result }}"
+          web_result="${{ needs.web.result }}"
+          image_result="${{ needs.image.result }}"
+          chart_result="${{ needs.chart.result }}"
 
           echo "Setup result: $setup_result"
           echo "Test result: $test_result"
           echo "Coverage result: $coverage_result"
           echo "Lint result: $lint_result"
           echo "Docs result: $docs_result"
+          echo "Web result: $web_result"
+          echo "Image result: $image_result"
+          echo "Chart result: $chart_result"
 
           # Setup must succeed
           if [[ "$setup_result" != "success" ]]; then
@@ -498,6 +596,24 @@ jobs:
           # Docs must succeed. A skip means setup failed, reported above.
           if [[ "$docs_result" != "success" ]]; then
             echo "Docs job failed"
+            exit 1
+          fi
+
+          # Web must succeed.
+          if [[ "$web_result" != "success" ]]; then
+            echo "Web job failed"
+            exit 1
+          fi
+
+          # Image must succeed.
+          if [[ "$image_result" != "success" ]]; then
+            echo "Image job failed"
+            exit 1
+          fi
+
+          # Chart must succeed.
+          if [[ "$chart_result" != "success" ]]; then
+            echo "Chart job failed"
             exit 1
           fi
 

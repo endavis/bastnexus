@@ -10,7 +10,7 @@ tags:
 
 # Architecture
 
-**Status:** Draft 4, 2027-01-01. The prototypes in `spikes/` passed on Windows. Phase 1 has not been built yet.
+**Status:** Draft 4, 2027-01-01. The prototypes in `spikes/` passed on Windows. The project skeleton exists; no Phase 1 feature does yet.
 **Name:** BastNexus, a self-hosted game library that launches your games.
 
 Decisions marked **[chosen]** were made by the project owner. Those marked **[proposed]** are defaults picked while writing this document and can still be changed cheaply.
@@ -373,7 +373,7 @@ One repository and one Python package, with `server` and `agent` extras so the a
 
 ```text
 src/bastnexus/
-  server/
+  server/            # only health checks and settings exist so far
     api/  auth/  library/  matching/  metadata/
     stores/{steam,epic,gog}/
     files/  emulation/  jobs/  devices/
@@ -413,8 +413,8 @@ Two services, `server` and `postgres`, with one volume each. The library volume 
 ### Helm
 
 - A `Deployment` with **one replica** and the `Recreate` strategy.
-- `/data` can be a new volume claim, an existing claim, or an NFS share mounted directly by server and path.
-- The Service can be `ClusterIP` or `NodePort`, with optional Ingress and Gateway API routes. Proxies need WebSocket support, long timeouts and large request bodies.
+- `/data` can be a new volume claim, an existing claim, or an NFS share mounted directly by server and path. The chart gets this in Phase 3, when the app first stores files.
+- The Service can be `ClusterIP` or `NodePort`, with an optional Ingress. Gateway API routes can be added later. Proxies need WebSocket support, long timeouts and large request bodies.
 - Database: an external PostgreSQL is recommended (for example, CloudNativePG). An optional bundled single instance suits small installs.
 - Secrets come from an existing Secret. The chart does not generate random keys, because tools that re-render charts, such as Argo CD, can replace them and make stored tokens unreadable.
 - Startup, readiness and liveness probes. Readiness checks the database; liveness does not, so a database outage won't cause restart loops.
@@ -426,7 +426,7 @@ Several replicas would need shared storage and message routing between the insta
 
 The maintainer's homelab is managed with [InfraFoundry](https://github.com/endavis/infrafoundry), so it is the first deployment target to test. It stays optional: this repository publishes a standard image and chart, and nothing in the app depends on InfraFoundry. This section is based on InfraFoundry commit `6136f7d`.
 
-InfraFoundry's Kubernetes provider installs Helm charts through Terraform and accepts `oci://` charts. A package in the private config repo would look roughly like this. The chart value names are proposals until the chart exists.
+InfraFoundry's Kubernetes provider installs Helm charts through Terraform and accepts `oci://` charts. A package in the private config repo would look roughly like this. These values match the chart in `deploy/helm/bastnexus`, which has not been run on a cluster or published yet.
 
 ```yaml
 resources:
@@ -442,8 +442,7 @@ resources:
     config:
       namespace: bastnexus
       string_data_secrets:          # read from SOPS
-        encryption-key: bastnexus.encryption_key
-        postgres-password: bastnexus.postgres_password
+        database-password: bastnexus.database_password
 
   - provider: kubernetes
     type: helm_releases
@@ -461,11 +460,6 @@ resources:
         service:
           type: NodePort
           nodePort: 30800
-        persistence:
-          data:
-            nfs:
-              server: nas.example.com
-              path: /export/bastnexus
         postgresql:
           bundled: true
 ```

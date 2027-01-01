@@ -11,45 +11,12 @@ tags:
 
 # BastNexus Documentation
 
-Welcome to the documentation for BastNexus!
+BastNexus is a self-hosted game library that launches your games. It has just been started and has no game features yet.
 
-## Overview
+- [Architecture](architecture.md): what it will do, how launching and store sync work, and the roadmap
+- [Contributing](https://github.com/endavis/bastnexus/blob/main/.github/CONTRIBUTING.md)
 
-BastNexus is a modern Python project template with comprehensive tooling for development, testing, documentation, and deployment.
-
-## Quick Links
-
-- [Installation Guide](getting-started/installation.md)
-- [User Guide](usage/basics.md)
-- [API Reference](reference/api.md)
-- [Contributing](https://github.com/endavis/pyproject-template/blob/main/.github/CONTRIBUTING.md)
-
-## Features
-
-- ✅ **Modern Build System**: Uses `uv` for fast dependency management
-- ✅ **Comprehensive Testing**: pytest with parallel execution (pytest-xdist)
-- ✅ **Type Safety**: mypy in the pre-commit hooks, requiring annotations on every function (see `[tool.mypy]` in `pyproject.toml`)
-- ✅ **Code Quality**: ruff for linting and formatting
-- ✅ **Security Scanning**: bandit for security analysis
-- ✅ **Spell Checking**: codespell for typo prevention
-- ✅ **Documentation**: MkDocs with Material theme support
-- ✅ **CI/CD**: GitHub Actions with safe release workflows
-- ✅ **Pre-commit Hooks**: Automated code quality checks
-- ✅ **Dependency Drift Reminder**: `doit code_check`/`doit code_test` warn when `uv.lock` has changed, without running anything from a branch you haven't reviewed
-- ✅ **Mutation Testing**: mutmut for test suite effectiveness analysis
-- ✅ **Property-Based Testing**: Hypothesis for invariant-based testing with random inputs
-- ✅ **Benchmark Tracking**: Historical CI benchmarks with regression detection
-- ✅ **SBOM Generation**: CycloneDX Software Bill of Materials for compliance and security
-
-## Quick Start
-
-```python
-from bastnexus import greet
-
-# Simple greeting example
-message = greet("Python")
-print(message)  # Output: Hello, Python!
-```
+The usage guides and examples still describe the sample code that came with the project template.
 
 ## Documentation Sections
 

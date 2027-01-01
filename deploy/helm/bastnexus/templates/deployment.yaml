@@ -1,0 +1,88 @@
+{{- $labels := dict "root" $ "component" "server" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "bastnexus.fullname" . }}
+  labels: {{- include "bastnexus.labels" $labels | nindent 4 }}
+spec:
+  # Agents will stay connected to one instance, so there is never more than one.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "bastnexus.selector" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "bastnexus.labels" $labels | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      # Service variables such as BASTNEXUS_PORT would look like settings.
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: BASTNEXUS_DATABASE_HOST
+              {{- if .Values.postgresql.bundled }}
+              value: {{ include "bastnexus.fullname" . }}-postgresql
+              {{- else }}
+              value: {{ required "Set database.host, or postgresql.bundled=true" .Values.database.host | quote }}
+              {{- end }}
+            - name: BASTNEXUS_DATABASE_PORT
+              value: {{ ternary 5432 .Values.database.port .Values.postgresql.bundled | quote }}
+            - name: BASTNEXUS_DATABASE_NAME
+              value: {{ .Values.database.name | quote }}
+            - name: BASTNEXUS_DATABASE_USER
+              value: {{ .Values.database.user | quote }}
+            - name: BASTNEXUS_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "bastnexus.secret" . }}
+                  key: database-password
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet: { path: /api/v1/health/live, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /api/v1/health/ready, port: http }
+            timeoutSeconds: 8
+          # Does not check the database, so an outage there never restarts the server.
+          livenessProbe:
+            httpGet: { path: /api/v1/health/live, port: http }
+            timeoutSeconds: 5
+          {{- with .Values.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

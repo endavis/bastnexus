@@ -1,0 +1,46 @@
+image:
+  repository: ghcr.io/endavis/bastnexus
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Required: a Secret in the same namespace with the key "database-password".
+# The chart never generates passwords, because tools that re-render charts would replace them.
+existingSecret: ""
+
+database:
+  # Ignored when postgresql.bundled is true.
+  host: ""
+  port: 5432
+  name: bastnexus
+  user: bastnexus
+
+postgresql:
+  # One small PostgreSQL instance. Use an external database if you already run one.
+  bundled: false
+  image: postgres:18
+  persistence:
+    size: 8Gi
+    # Empty uses the cluster's default. Prefer local storage over a network share.
+    storageClass: ""
+  resources: {}
+
+service:
+  type: ClusterIP
+  port: 80
+  # Only with type NodePort. Empty lets Kubernetes choose.
+  nodePort: null
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  # The name of a TLS Secret. Empty serves plain HTTP.
+  tlsSecret: ""
+
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -5,29 +5,46 @@
 [![PyPI version](https://badge.fury.io/py/bastnexus.svg)](https://badge.fury.io/py/bastnexus)
 [![Python 3.14+](https://img.shields.io/badge/python-3.14+-blue.svg)](https://www.python.org/downloads/)
 
-A self-hosted game library that launches your games
+A self-hosted game library that launches your games.
 
-## Features
+> **Status: just started.** The server, web page and deployment files run, but there are no game
+> features yet. See the [roadmap](docs/architecture.md#15-roadmap).
 
-- Modern tooling: `uv` for deps, `ruff` for format/lint, `mypy` with annotations required on every function
-- CI/CD ready: GitHub Actions for checks, coverage upload, and releases
-- Release automation: hatch-vcs + commitizen-driven tagging and changelog
+## What it will do
 
-## Installation
+- Show your Steam, Epic and GOG games in one library, and launch them on the PC you are browsing from
+- Store DRM-free games and ROMs for download
+- Play ROMs in the browser, with saves kept on the server
+- Support several people in one household
+- Install with Docker Compose or Helm
+
+The [architecture document](docs/architecture.md) explains how each part works.
+
+## Running it
+
+No image has been published yet, so this builds one:
 
 ```bash
-pip install bastnexus
+cd deploy/compose
+cp .env.example .env    # then set BASTNEXUS_DATABASE_PASSWORD in .env
+docker compose up -d --build
 ```
 
-## Quick Start
+Open <http://localhost:8000>. For Kubernetes, the chart is in `deploy/helm/bastnexus`; its
+`values.yaml` describes each setting.
 
-```python
-from bastnexus import greet
+## Working on it
 
-# Example usage
-message = greet("Python")
-print(message)  # Output: Hello, Python!
+Run the server and the web UI in two terminals. Vite sends `/api` requests to the server.
+
+```bash
+uv run bastnexus server
+cd web && npm install && npm run dev
 ```
+
+The page says the database can't be reached until PostgreSQL is running and the
+`BASTNEXUS_DATABASE_*` variables point to it. `npm run lint`, `npm run typecheck` and `npm test`
+check the web UI.
 
 ## Documentation
 
