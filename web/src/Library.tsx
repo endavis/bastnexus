@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 
-import { api, type Game } from "./api";
+import { api, STORE_NAMES, type Game } from "./api";
 
-function playtime(minutes: number) {
+function playtime(minutes: number | null) {
+  if (minutes === null) return "playtime unknown";
   if (minutes === 0) return "not played";
   if (minutes < 60) return `${minutes} min`;
   return `${Math.round(minutes / 60).toLocaleString()} h`;
@@ -11,12 +12,14 @@ function playtime(minutes: number) {
 
 function GameRow({ game }: { game: Game }) {
   const [sent, setSent] = useState(false);
+  const store = STORE_NAMES[game.store];
   const removed = game.copies.some((copy) => copy.is_mine && copy.removed);
 
   return (
     <li>
       <div className="row">
         <strong>{game.title}</strong>
+        <small>{store}</small>
         <small>
           {game.copies
             .map(
@@ -36,11 +39,11 @@ function GameRow({ game }: { game: Game }) {
           </a>
         )}
       </div>
-      {removed && <small>No longer in your Steam library</small>}
+      {removed && <small>No longer in your {store} library</small>}
       {sent && (
         <p role="status">
-          Sent to Steam. If nothing happens, check that Steam is installed on
-          this PC and that your browser may open it. The game may also have
+          Sent to {store}. If nothing happens, check that {store} is installed
+          on this PC and that your browser may open it. The game may also have
           opened behind this window.
         </p>
       )}
@@ -68,7 +71,7 @@ export function Library() {
       <h2>Library</h2>
       {error && <p role="alert">{error.message}</p>}
       {data?.length === 0 && (
-        <p>No games yet. Connect Steam on the Stores page.</p>
+        <p>No games yet. Connect a store on the Stores page.</p>
       )}
       {data && data.length > 0 && games && (
         <>

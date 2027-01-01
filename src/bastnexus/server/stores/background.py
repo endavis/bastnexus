@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -12,10 +13,10 @@ from sqlalchemy import and_, or_, select, update
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from bastnexus.server.encryption import Cipher
-from bastnexus.server.models import StoreAccount
+from bastnexus.server.encryption import Cipher, WrongKeyError
+from bastnexus.server.models import Store, StoreAccount
 from bastnexus.server.server_settings import NO_STEAM_KEY, steam_key
-from bastnexus.server.stores import StoreError, steam
+from bastnexus.server.stores import OwnedGame, StoreError, epic, epic_library, steam
 from bastnexus.server.stores.sync import save_library
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,11 @@ logger = logging.getLogger(__name__)
 SYNC_EVERY = timedelta(hours=6)
 RETRY_AFTER = timedelta(hours=1)
 _CHECK_SECONDS = 60
+
+
+def _purpose(account_id: UUID) -> str:
+    """Tie stored credentials to their account."""
+    return f"store-account:{account_id}"
 
 
 class BackgroundSyncs:
@@ -117,11 +123,58 @@ class BackgroundSyncs:
             account = await database.get(StoreAccount, account_id)
             if account is None:
                 return
-            key = await steam_key(self.cipher, database)
-            # Ends the transaction, so that a slow store doesn't keep a connection busy.
-            await database.commit()
-            if key is None:
-                raise StoreError(NO_STEAM_KEY)
-            games = await steam.owned_games(self._http, key, account.external_id)
+            match account.store:
+                case Store.STEAM:
+                    games = await self._steam_games(database, account)
+                case Store.EPIC:
+                    session = await self._renew_epic(database, account)
+                    games = await epic_library.owned_games(self._http, database, session)
             await save_library(database, account, games)
             await database.commit()
+
+    async def _steam_games(self, database: AsyncSession, account: StoreAccount) -> list[OwnedGame]:
+        key = await steam_key(self.cipher, database)
+        # Ends the transaction, so that a slow store doesn't keep a connection busy.
+        await database.commit()
+        if key is None:
+            raise StoreError(NO_STEAM_KEY)
+        return await steam.owned_games(self._http, key, account.external_id)
+
+    def encrypt(self, account_id: UUID, refresh_token: str) -> bytes:
+        """Encrypt what renews the sign-in of an account."""
+        if self.cipher is None:
+            raise StoreError("BASTNEXUS_SECRET_KEY is not set on the server")
+        return self.cipher.encrypt(refresh_token, _purpose(account_id))
+
+    async def _renew_epic(self, database: AsyncSession, account: StoreAccount) -> epic.Session:
+        refresh_token = None
+        if self.cipher and account.credentials:
+            with suppress(WrongKeyError):
+                refresh_token = self.cipher.decrypt(account.credentials, _purpose(account.id))
+        await database.commit()
+        if refresh_token is None:
+            raise StoreError("The server's encryption key has changed. Connect Epic again")
+        session = await epic.renew(self._http, refresh_token)
+        # Saved before anything else: the old one may not work again.
+        account.credentials = self.encrypt(account.id, session.refresh_token)
+        await database.commit()
+        return session
+
+    async def cancel(self, account_id: UUID) -> None:
+        """Stop a sync, so that it can't change the account any more."""
+        if task := self._running.get(account_id):
+            task.cancel()
+            await asyncio.wait([task])
+
+    async def sign_out(self, account_id: UUID) -> None:
+        """End the sign-in at the store, if that works, before the account is removed."""
+        await self.cancel(account_id)
+        async with AsyncSession(self._engine, expire_on_commit=False) as database:
+            account = await database.get(StoreAccount, account_id)
+            if account is None or account.store != Store.EPIC:
+                return
+            try:
+                session = await self._renew_epic(database, account)
+            except StoreError:
+                return
+        await epic.sign_out(self._http, session.access_token)

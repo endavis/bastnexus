@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   api,
+  STORE_NAMES,
   useChange,
   type StoreAccount,
   type Stores as StoresInfo,
 } from "./api";
+import { Field, Form } from "./forms";
 import { leaveTo } from "./leave";
 
 const RESULTS: Record<string, string> = {
@@ -30,7 +32,9 @@ function AccountRow({ account }: { account: StoreAccount }) {
   return (
     <li>
       <div className="row">
-        <strong>Steam: {account.name}</strong>
+        <strong>
+          {STORE_NAMES[account.store]}: {account.name}
+        </strong>
         <span>{account.games} games</span>
         <small>
           {account.synced_at
@@ -71,6 +75,45 @@ function AccountRow({ account }: { account: StoreAccount }) {
   );
 }
 
+function ConnectEpic({ url }: { url: string }) {
+  const connect = useChange((fields: Record<string, string>) =>
+    api("POST", "/stores/epic", fields),
+  );
+
+  return (
+    <>
+      <ol>
+        <li>
+          <a href={url} target="_blank" rel="noreferrer">
+            Sign in at Epic
+          </a>{" "}
+          in a new tab. BastNexus never sees your password.
+        </li>
+        <li>
+          Epic then shows a short block of text. Copy all of it. Don&apos;t
+          share it with anyone: it gives access to your Epic account.
+        </li>
+        <li>Paste it here within a few minutes.</li>
+      </ol>
+      <Form
+        submit="Connect Epic"
+        busy={connect.isPending}
+        error={connect.error}
+        onSubmit={connect.mutateAsync}
+      >
+        <Field
+          label="Text from Epic"
+          name="pasted"
+          type="password"
+          autoComplete="off"
+          maxLength={5000}
+        />
+      </Form>
+      {connect.isSuccess && <p role="status">Epic is connected.</p>}
+    </>
+  );
+}
+
 export function Stores({ steamResult }: { steamResult: string | null }) {
   const { data, error } = useQuery({
     queryKey: ["stores"],
@@ -95,6 +138,7 @@ export function Stores({ steamResult }: { steamResult: string | null }) {
           <AccountRow key={account.id} account={account} />
         ))}
       </ul>
+      {data && <h3>Steam</h3>}
       {data?.steam_ready === false && (
         <p>An admin has to set up Steam on the Settings page first.</p>
       )}
@@ -108,13 +152,21 @@ export function Stores({ steamResult }: { steamResult: string | null }) {
             disabled={connect.isPending}
             onClick={() => connect.mutate(undefined)}
           >
-            {data.accounts.length
+            {data.accounts.some((account) => account.store === "steam")
               ? "Connect another Steam account"
               : "Connect Steam"}
           </button>
         </>
       )}
       {connect.error && <p role="alert">{connect.error.message}</p>}
+      {data && <h3>Epic</h3>}
+      {data?.epic_sign_in_url === null && (
+        <p>
+          An admin has to set <code>BASTNEXUS_SECRET_KEY</code> on the server
+          first.
+        </p>
+      )}
+      {data?.epic_sign_in_url && <ConnectEpic url={data.epic_sign_in_url} />}
     </section>
   );
 }

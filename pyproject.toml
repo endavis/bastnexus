@@ -266,7 +266,7 @@ skips = [
 
 [tool.codespell]
 skip = "tmp,node_modules,.venv,.git,*.lock,*.pyc,__pycache__"
-ignore-words-list = "crate"
+ignore-words-list = "crate,ue"
 
 [tool.vulture]
 min_confidence = 80

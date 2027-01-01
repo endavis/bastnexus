@@ -14,11 +14,20 @@ class KeyRefusedError(StoreError):
     """The store does not accept the server's key."""
 
 
+class SignedOutError(StoreError):
+    """The store no longer accepts the user's sign-in."""
+
+
+def clean_text(value: object) -> str:
+    """Make *value* safe to store: PostgreSQL has no zero bytes in its texts."""
+    return str(value or "").replace("\0", "").strip()
+
+
 @dataclass(frozen=True)
 class OwnedGame:
     """A game in someone's library, as the store describes it."""
 
     store_id: str
     title: str
-    minutes_played: int
+    minutes_played: int | None
     last_played_at: datetime | None

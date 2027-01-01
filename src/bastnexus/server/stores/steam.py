@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 
 from httpx2 import AsyncClient, HTTPError, Response
 
-from bastnexus.server.stores import KeyRefusedError, OwnedGame, StoreError
+from bastnexus.server.stores import KeyRefusedError, OwnedGame, StoreError, clean_text
 
 API = "https://api.steampowered.com"
 OPENID = "https://steamcommunity.com/openid/login"
@@ -94,7 +94,7 @@ async def profile_name(http: AsyncClient, key: str, steam_id: str) -> str:
     """Return the name that the user shows on Steam."""
     answer = await _call(http, "ISteamUser/GetPlayerSummaries/v2", key, steamids=steam_id)
     try:
-        return _text(answer["players"][0]["personaname"])
+        return clean_text(answer["players"][0]["personaname"])
     except KeyError, IndexError, TypeError:
         raise StoreError("Steam did not return the profile") from None
 
@@ -123,18 +123,13 @@ async def owned_games(http: AsyncClient, key: str, steam_id: str) -> list[OwnedG
     return games
 
 
-def _text(value: object) -> str:
-    """Make *value* safe to store: PostgreSQL has no zero bytes in its texts."""
-    return str(value or "").replace("\0", "").strip()
-
-
 def _game(entry: dict[str, Any]) -> OwnedGame:
     app_id = int(entry["appid"])
     # Steam uses the first day of 1970 for "before we kept track".
     played = int(entry.get("rtime_last_played", 0))
     return OwnedGame(
         store_id=str(app_id),
-        title=_text(entry.get("name")) or f"Steam app {app_id}",
+        title=clean_text(entry.get("name")) or f"Steam app {app_id}",
         minutes_played=int(entry.get("playtime_forever", 0)),
         last_played_at=datetime.fromtimestamp(played, UTC) if played > 86400 else None,
     )

@@ -12,6 +12,7 @@ from sqlalchemy import func, or_, select
 from bastnexus.server.database import Database
 from bastnexus.server.models import Store, StoreAccount, StoreCopy, StoreGame, User
 from bastnexus.server.sessions import CurrentSession
+from bastnexus.server.stores import epic
 
 router = APIRouter(prefix="/library", tags=["library"])
 
@@ -23,7 +24,8 @@ class Copy(BaseModel):
     is_mine: bool
     removed: bool
     """No longer in the store account. Only your own copies can have this."""
-    minutes_played: int
+    minutes_played: int | None
+    """Empty when the store doesn't say."""
     last_played_at: datetime | None
 
 
@@ -42,6 +44,8 @@ def _launch_url(game: StoreGame) -> str | None:
     match game.store:
         case Store.STEAM if game.store_id.isdecimal():
             return f"steam://rungameid/{game.store_id}"
+        case Store.EPIC:
+            return epic.launch_url(game.store_id)
         case _:
             return None
 

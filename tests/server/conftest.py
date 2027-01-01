@@ -69,6 +69,25 @@ def database(empty_database: Settings) -> Settings:
     return empty_database
 
 
+def wait_until(happened: Callable[[], bool]) -> None:
+    """Wait for something that happens in the background."""
+    for _ in range(500):
+        if happened():
+            return
+        time.sleep(0.02)
+    raise AssertionError("it did not happen in time")
+
+
+def wait_for_syncs(client: TestClient) -> None:
+    """Wait until none of the user's accounts is syncing."""
+
+    def ended() -> bool:
+        accounts = client.get("/api/v1/stores").json()["accounts"]
+        return not any(found["is_syncing"] for found in accounts)
+
+    wait_until(ended)
+
+
 def wait_until_ready(client: TestClient) -> None:
     """Wait for the migrations, which run after the server starts to answer."""
     for _ in range(200):
@@ -131,6 +150,81 @@ class FakeSteam:
         return f"{asked['openid.return_to']}&{urlencode(answer)}"
 
 
+class FakeEpic:
+    """A stand-in for Epic with one account. Tests change what it owns and how it answers."""
+
+    PAGE = 2
+
+    def __init__(self) -> None:
+        self.code = "c0de" * 8
+        self.refresh_token = ""
+        self.access_token = ""
+        self.account_id = "epic-account-1"
+        self.signed_out: list[str] = []
+        self.records: list[dict[str, Any]] = []
+        self.catalog: dict[str, dict[str, Any]] = {}
+        self.playtime: Any = []
+        self.looked_up: list[str] = []
+        self.failing: dict[str, int] = {}
+        """Error codes to answer with, by a part of the path."""
+        self._tokens = 0
+
+    def own(
+        self, item: str, title: str, *apps: str, paths: tuple[str, ...] = ("games",), **more: object
+    ) -> None:
+        """Add something to the library and the catalog."""
+        for app in apps or (f"{item}App",):
+            ids = {"namespace": f"{item}-ns", "catalogItemId": item, "appName": app}
+            self.records.append({**ids, "sandboxType": "PUBLIC"})
+        categories = [{"path": path} for path in ("applications", *paths)]
+        self.catalog[item] = {"title": title, "categories": categories, **more}
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        """Answer the server."""
+        path = request.url.path
+        for part, status in self.failing.items():
+            if part in path:
+                return httpx2.Response(status, json={"errorCode": "errors.test"})
+        if path.endswith("/oauth/token"):
+            return self._token(dict(parse_qsl(request.content.decode())))
+        if request.headers["Authorization"] != f"Bearer {self.access_token}":
+            return httpx2.Response(401, json={"errorCode": "errors.test"})
+        if "/sessions/kill/" in path:
+            self.signed_out.append(path.rsplit("/", 1)[1])
+            return httpx2.Response(204)
+        if "/playtime/" in path:
+            return httpx2.Response(200, json=self.playtime)
+        if path.endswith("/bulk/items"):
+            item = request.url.params["id"]
+            self.looked_up.append(item)
+            found = {item: self.catalog[item]} if item in self.catalog else {}
+            return httpx2.Response(200, json=found)
+        start = int(request.url.params.get("cursor", "0"))
+        end = start + self.PAGE
+        more = {"nextCursor": str(end)} if end < len(self.records) else {}
+        page = {"records": self.records[start:end], "responseMetadata": more}
+        return httpx2.Response(200, json=page)
+
+    def _token(self, form: dict[str, str]) -> httpx2.Response:
+        by_code = form["grant_type"] == "authorization_code" and form["code"] == self.code
+        by_renewal = self.refresh_token and form.get("refresh_token") == self.refresh_token
+        if not by_code and not by_renewal:
+            return httpx2.Response(400, json={"errorCode": "errors.test.invalid"})
+        if by_code:
+            self.code = "used"
+        self._tokens += 1
+        # Like a strict server, makes the old tokens useless.
+        self.access_token = f"access-{self._tokens}"
+        self.refresh_token = f"refresh-{self._tokens}"
+        answer = {
+            "access_token": self.access_token,
+            "refresh_token": self.refresh_token,
+            "account_id": self.account_id,
+            "displayName": "Eric on Epic",
+        }
+        return httpx2.Response(200, json=answer)
+
+
 @pytest.fixture
 def steam() -> FakeSteam:
     """Steam, as the server sees it."""
@@ -138,10 +232,21 @@ def steam() -> FakeSteam:
 
 
 @pytest.fixture
-def server(empty_database: Settings, steam: FakeSteam) -> Iterator[TestClient]:
+def epic() -> FakeEpic:
+    """Epic, as the server sees it."""
+    return FakeEpic()
+
+
+@pytest.fixture
+def server(empty_database: Settings, steam: FakeSteam, epic: FakeEpic) -> Iterator[TestClient]:
     """A new server without accounts, seen from a browser."""
     settings = empty_database.model_copy(update={"secret_key": SecretStr(SECRET_KEY)})
-    app = create_app(settings, httpx2.MockTransport(steam.handle))
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        is_epic = request.url.host.endswith(".epicgames.com")
+        return epic.handle(request) if is_epic else steam.handle(request)
+
+    app = create_app(settings, httpx2.MockTransport(handle))
     with TestClient(app, headers={CSRF_HEADER: "1"}) as client:
         wait_until_ready(client)
         yield client
@@ -170,3 +275,13 @@ def browser(server: TestClient) -> Callable[[], TestClient]:
         return client
 
     return open_browser
+
+
+@pytest.fixture
+def sam(admin: TestClient, browser: Callable[[], TestClient]) -> TestClient:
+    """A member, signed in on another browser."""
+    body = {"username": "sam", "password": PASSWORD}
+    assert admin.post("/api/v1/users", json={**body, "role": "member"}).status_code == 201
+    client = browser()
+    assert client.post("/api/v1/auth/login", json=body).status_code == 200
+    return client
