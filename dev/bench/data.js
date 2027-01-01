@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798841547995,
+  "lastUpdate": 1798843005178,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -329,6 +329,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.207202127505763e-7",
             "extra": "mean: 1.216792756447491 usec\nrounds: 84696"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "94d4ff38ffea45769061182d20b4ac479040623c",
+          "message": "feat: connect Epic and show its games (merges PR #17, addresses #16)\n\n* feat: connect Epic and show its games (#16)\n\n- Users sign in at Epic and paste back the text it shows; the renewal\n  token is stored encrypted and replaced at every sync\n- Titles come from Epic's catalog one by one, so they are saved, and an\n  interrupted first sync continues where it stopped\n- Leave out add-ons and assets by Playnite's rules, and include playtime\n- The library names the store of each game\n\nAddresses #16\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n* test: check an Epic message without naming a website (#16)\n\nCodeQL took the assertion for an unsafe check of a web address.\n\nAddresses #16\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n* fix: leave out Epic games that are only for phones (#16)\n\nThey can't be started on a PC. Also record how the count compares with\nPlaynite's, which skips EA and Ubisoft games by default.\n\nAddresses #16\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T22:36:13Z",
+          "tree_id": "6ffed78435f049ab78ddaafdfc839484ad860de7",
+          "url": "https://github.com/endavis/bastnexus/commit/94d4ff38ffea45769061182d20b4ac479040623c"
+        },
+        "date": 1798843004724,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3698723.4787448905,
+            "unit": "iter/sec",
+            "range": "stddev: 9.968960378774906e-8",
+            "extra": "mean: 270.3635472472075 nsec\nrounds: 198413"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 670896.2108792809,
+            "unit": "iter/sec",
+            "range": "stddev: 2.5721396280565055e-7",
+            "extra": "mean: 1.490543520419341 usec\nrounds: 72088"
           }
         ]
       }
