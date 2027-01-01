@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798839315394,
+  "lastUpdate": 1798840995589,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -253,6 +253,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 3.1908665769321725e-7",
             "extra": "mean: 1.7524680448663048 usec\nrounds: 62594"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a2eaa0fa812baedc536af246fb92dbeac13cd801",
+          "message": "feat: connect Steam and show its games (merges PR #13, addresses #12)\n\n* feat: connect Steam and show its games (#12)\n\n- Admins save one Steam Web API key, encrypted with AES-256-GCM using\n  BASTNEXUS_SECRET_KEY; `bastnexus generate-key` makes that key\n- Users connect Steam by signing in on its website, then sync on demand;\n  a failed or incomplete sync changes nothing\n- The library lists and searches games, and starts your own through Steam\n- Everyone sees which games others own, unless an account is private\n\nAddresses #12\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n* docs: say that remembering store links needs HTTPS (#12)\n\nAddresses #12\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T22:02:43Z",
+          "tree_id": "309d874a051ee702f7a5ac45f15236ebfb6e2cdf",
+          "url": "https://github.com/endavis/bastnexus/commit/a2eaa0fa812baedc536af246fb92dbeac13cd801"
+        },
+        "date": 1798840995085,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3593859.019866293,
+            "unit": "iter/sec",
+            "range": "stddev: 4.107029521879205e-8",
+            "extra": "mean: 278.25242850989866 nsec\nrounds: 195008"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 613772.4836491748,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4674853438074972e-7",
+            "extra": "mean: 1.6292682168716905 usec\nrounds: 63927"
           }
         ]
       }
