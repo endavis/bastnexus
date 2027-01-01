@@ -206,9 +206,13 @@ class TestSync:
         epic.own("x7", "No app")
         epic.records[-1]["appName"] = None
 
+        epic.own("x8", "Phone Game", releaseInfo=[{"appId": "p", "platform": ["Android"]}])
+        epic.own("x9", "Mac Game", releaseInfo=[{"appId": "m", "platform": ["Mac"]}])
+
         assert sync(eric)["sync_error"] is None
 
-        assert set(library(eric)) == {"Dark Deity", "Celeste", "Control", "Standalone Add-on"}
+        kept = {"Standalone Add-on", "Mac Game"}
+        assert set(library(eric)) == {"Dark Deity", "Celeste", "Control"} | kept
 
     def test_prefers_the_windows_app(self, eric: TestClient, epic: FakeEpic) -> None:
         release = [

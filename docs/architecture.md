@@ -243,8 +243,9 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 | Refresh token lasts | Not needed | About 1 year | Not stated by GOG |
 
 - **Epic needs one catalog request per item for titles,** so the answers are saved in `epic_items` and only new items are looked up later. An interrupted first sync continues where it stopped.
-- **What counts as an Epic game** follows Playnite's rules: no Unreal Engine assets, private test items, soundtracks or add-ons, except add-ons that start on their own. Playtime comes from the launcher's own service, as in Playnite.
+- **What counts as an Epic game** follows Playnite's rules: no Unreal Engine assets, private test items, soundtracks or add-ons, except add-ons that start on their own. Games only for phones are left out too. Unlike Playnite by default, games that Epic starts through the EA app or Ubisoft Connect are kept. Playtime comes from the launcher's own service, as in Playnite.
 - **A renewal can replace the refresh token** (the prototype did not check whether it did). Whatever comes back is saved before it is used, and one account never syncs twice at once.
+- **Epic's count was checked against Playnite.** The prototype's 620 counted Windows and Mac entries separately and included phone games. By the rules for what counts as a game, there are 577: the 568 that Playnite lists, plus 9 EA and Ubisoft games that it skips.
 - Matching totals show the lists are complete by the store's own count. They don't prove every expected game is there, so the UI should show per-store counts that are easy to compare with Playnite.
 
 **Rules**
@@ -561,7 +562,6 @@ Phases 3 and 4 don't depend on each other and can be swapped.
 
 ### Still to verify
 
-- Epic's game count (620) against another source such as Playnite, because Epic reports no total.
 - How long a GOG sign-in keeps renewing when the server has been off for weeks.
 - **Two real PCs at once.** With games installed and the agent running on both, Play in each browser must start the game only on its own PC. Test before the Phase 2 agent is released.
 - Whether the agent can reliably bring a game to the front, Epic games especially.

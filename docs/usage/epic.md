@@ -24,7 +24,7 @@ The server needs its [encryption key](steam.md#set-up-the-server) first. The Ste
 
 The first sync looks up every title separately, so it can take a few minutes. Later ones only look up new games, and run every 6 hours.
 
-Add-ons and soundtracks are left out, unless they start on their own.
+Most add-ons and soundtracks are left out, and so are games that Epic only has for phones. Games that need the EA app or Ubisoft Connect are included, and Epic starts them through it. Playnite skips those by default, so its count can be lower.
 
 ## Connect again
 

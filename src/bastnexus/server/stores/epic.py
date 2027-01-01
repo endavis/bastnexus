@@ -21,6 +21,7 @@ _OAUTH = "https://account-public-service-prod03.ol.epicgames.com/account/api/oau
 _LIBRARY = "https://library-service.live.use1a.on.epicgames.com/library/api/public"
 _CATALOG = "https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace"
 _MOST_PAGES = 1000
+_MOBILE = {"Android", "IOS", "iOS"}
 _JWT = "eg1"  # Epic's name for the kind of token that its library service needs
 
 _REDIRECT = f"https://www.epicgames.com/id/api/redirect?clientId={_CLIENT[0]}&responseType=code"
@@ -171,13 +172,16 @@ async def item(http: AsyncClient, access_token: str, record: Record) -> Item | N
         if not found:
             return None
         paths = {category.get("path") for category in found.get("categories") or []}
+        releases = found.get("releaseInfo") or []
+        platforms = {name for release in releases for name in release.get("platform") or []}
+        only_mobile = bool(platforms) and platforms <= _MOBILE
         return Item(
             title=clean_text(found.get("title")) or record.app_name,
-            is_game=_is_game(paths, is_addon=bool(found.get("mainGameItem"))),
+            is_game=not only_mobile and _is_game(paths, is_addon=bool(found.get("mainGameItem"))),
             windows_app=next(
                 (
                     str(release["appId"])
-                    for release in found.get("releaseInfo") or []
+                    for release in releases
                     if release.get("appId") and "Windows" in (release.get("platform") or [])
                 ),
                 None,
@@ -188,7 +192,11 @@ async def item(http: AsyncClient, access_token: str, record: Record) -> Item | N
 
 
 def _is_game(paths: set[str], *, is_addon: bool) -> bool:
-    """Apply the rules of Playnite's Epic plugin."""
+    """Apply the rules of Playnite's Epic plugin.
+
+    By default it also skips the games that Epic starts through the EA app or Ubisoft Connect.
+    They are kept here, because the user owns them and Epic can start them.
+    """
     if "applications" not in paths or paths & {"digitalextras", "plugins", "plugins/engine"}:
         return False
     return not is_addon or "addons/launchable" in paths
