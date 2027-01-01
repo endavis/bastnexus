@@ -21,6 +21,7 @@ export interface StoreAccount {
   is_private: boolean;
   synced_at: string | null;
   sync_error: string | null;
+  is_syncing: boolean;
   games: number;
 }
 

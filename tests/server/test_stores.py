@@ -2,20 +2,31 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import threading
+import time
 from collections.abc import Callable
+from contextlib import suppress
+from datetime import timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy.exc import DataError, OperationalError
 
+from bastnexus.server.app import create_app
 from bastnexus.server.encryption import Cipher
 from bastnexus.server.settings import Settings
+from bastnexus.server.stores import background
+from bastnexus.server.stores.background import BackgroundSyncs
 from bastnexus.server.stores.routes import PendingSignIns
 
-from .conftest import ERIC_ON_STEAM, PASSWORD, STEAM_KEY, FakeSteam, connect
+from .conftest import ERIC_ON_STEAM, PASSWORD, SECRET_KEY, STEAM_KEY, FakeSteam, connect
 
 Browser = Callable[[], TestClient]
 ORIGIN = {"Origin": "http://testserver"}
@@ -44,7 +55,25 @@ def come_back(client: TestClient, address: str) -> str:
 
 
 def connect_steam(client: TestClient, steam: FakeSteam, steam_id: str = ERIC_ON_STEAM) -> str:
-    return come_back(client, steam.sign_in(start(client), steam_id))
+    result = come_back(client, steam.sign_in(start(client), steam_id))
+    wait_for_syncs(client)
+    return result
+
+
+def wait_for_syncs(client: TestClient) -> None:
+    def ended() -> bool:
+        accounts = client.get("/api/v1/stores").json()["accounts"]
+        return not any(found["is_syncing"] for found in accounts)
+
+    wait_until(ended)
+
+
+def wait_until(happened: Callable[[], bool]) -> None:
+    for _ in range(500):
+        if happened():
+            return
+        time.sleep(0.02)
+    raise AssertionError("it did not happen in time")
 
 
 def account(client: TestClient) -> dict[str, Any]:
@@ -55,9 +84,10 @@ def account(client: TestClient) -> dict[str, Any]:
 
 def sync(client: TestClient) -> dict[str, Any]:
     response = client.post(f"/api/v1/stores/accounts/{account(client)['id']}/sync")
-    assert response.status_code == 200
-    result: dict[str, Any] = response.json()
-    return result
+    assert response.status_code == 202
+    assert response.json()["is_syncing"] is True
+    wait_for_syncs(client)
+    return account(client)
 
 
 def library(client: TestClient) -> dict[str, dict[str, Any]]:
@@ -123,7 +153,8 @@ class TestSteamKey:
         assert admin.get("/api/v1/settings").json()["can_store_secrets"] is False
 
     def test_is_unset_after_the_encryption_key_changed(self, eric: TestClient) -> None:
-        eric.app.state.cipher = Cipher(b"x" * 32)  # type: ignore[attr-defined]
+        state = eric.app.state  # type: ignore[attr-defined]
+        state.cipher = state.syncs.cipher = Cipher(b"x" * 32)
 
         assert eric.get("/api/v1/settings").json()["steam_key_set"] is False
         assert "admin" in sync(eric)["sync_error"]
@@ -218,6 +249,10 @@ def _library(**answer: object) -> Callable[[], httpx2.Response]:
     return lambda: httpx2.Response(200, json={"response": answer})
 
 
+def _crash() -> httpx2.Response:
+    raise RuntimeError("a bug")
+
+
 def _unreachable() -> httpx2.Response:
     raise httpx2.ConnectError(f"no route to host with {STEAM_KEY}")
 
@@ -260,6 +295,7 @@ class TestSync:
             (_library(game_count=2, games=[PORTAL, PORTAL]), "incomplete"),
             (_library(game_count=1, games=[{"name": "no ID"}]), "can't read"),
             (_library(game_count=0), "empty library"),
+            (_crash, "unexpected"),
         ],
     )
     def test_failure_changes_nothing(
@@ -303,8 +339,138 @@ class TestSync:
 
         steam.answer = disconnect
 
-        assert eric.post(f"/api/v1/stores/accounts/{account_id}/sync").status_code == 404
+        assert eric.post(f"/api/v1/stores/accounts/{account_id}/sync").status_code == 202
+        wait_until(lambda: not eric.app.state.syncs.running())  # type: ignore[attr-defined]
         assert library(eric) == {}
+
+
+class TestBackground:
+    def test_an_account_syncs_once_at_a_time(self, eric: TestClient) -> None:
+        syncs = eric.app.state.syncs  # type: ignore[attr-defined]
+        account_id = UUID(account(eric)["id"])
+
+        async def start_twice() -> bool:
+            first = syncs.start(account_id)
+            same = syncs.start(account_id) is first
+            await first
+            return same
+
+        assert eric.portal is not None
+        assert eric.portal.call(start_twice)
+        assert account(eric)["is_syncing"] is False
+
+    @pytest.mark.parametrize(
+        ("error", "hours", "syncs"),
+        [(None, 5, False), (None, 7, True), ("Down", 0.5, False), ("Down", 2, True)],
+    )
+    def test_schedule(
+        self,
+        eric: TestClient,
+        steam: FakeSteam,
+        empty_database: Settings,
+        error: str | None,
+        hours: float,
+        syncs: bool,
+    ) -> None:
+        steam.libraries[ERIC_ON_STEAM] = [PORTAL]
+        with connect(empty_database) as connection:
+            connection.execute(
+                "UPDATE store_accounts SET sync_error = %s, sync_tried_at = now() - %s",
+                (error, timedelta(hours=hours)),
+            )
+
+        syncs_now: BackgroundSyncs = eric.app.state.syncs  # type: ignore[attr-defined]
+        assert eric.portal is not None
+        eric.portal.call(syncs_now.sync_due)
+
+        found = account(eric)
+        assert found["games"] == (1 if syncs else 2)
+        assert found["sync_error"] == (None if syncs else error)
+
+    def test_an_interrupted_sync_runs_again_after_a_restart(
+        self, eric: TestClient, steam: FakeSteam, empty_database: Settings
+    ) -> None:
+        steam.libraries[ERIC_ON_STEAM] = [PORTAL]
+        with connect(empty_database) as connection:
+            connection.execute("UPDATE store_accounts SET sync_tried_at = NULL")
+        settings = empty_database.model_copy(update={"secret_key": SecretStr(SECRET_KEY)})
+
+        with TestClient(create_app(settings, httpx2.MockTransport(steam.handle))):
+            wait_until(lambda: account(eric)["games"] == 1)
+
+    def test_stopping_the_server_ends_a_sync(
+        self, empty_database: Settings, eric: TestClient, steam: FakeSteam
+    ) -> None:
+        asked = threading.Event()
+
+        async def never(_: httpx2.Request) -> httpx2.Response:
+            asked.set()
+            await asyncio.sleep(60)
+            raise AssertionError("not cancelled")
+
+        with connect(empty_database) as connection:
+            connection.execute("UPDATE store_accounts SET sync_tried_at = NULL")
+        settings = empty_database.model_copy(update={"secret_key": SecretStr(SECRET_KEY)})
+        started = time.monotonic()
+        with TestClient(create_app(settings, httpx2.MockTransport(never))):
+            assert asked.wait(10)
+
+        assert time.monotonic() - started < 15
+        with connect(empty_database) as connection:
+            row = connection.execute("SELECT sync_tried_at FROM store_accounts").fetchone()
+        assert row == (None,)
+
+    @pytest.mark.parametrize(
+        ("error", "stays_due"),
+        [
+            (OperationalError("", None, Exception("down")), True),
+            (DataError("", None, Exception("odd")), False),
+        ],
+    )
+    def test_only_an_outage_is_tried_again_at_once(
+        self,
+        eric: TestClient,
+        empty_database: Settings,
+        monkeypatch: pytest.MonkeyPatch,
+        error: Exception,
+        stays_due: bool,
+    ) -> None:
+        async def fails(*_: object) -> None:
+            raise error
+
+        monkeypatch.setattr(background, "save_library", fails)
+        with connect(empty_database) as connection:
+            connection.execute("UPDATE store_accounts SET sync_tried_at = NULL")
+
+            found = sync(eric)
+
+            row = connection.execute("SELECT sync_tried_at FROM store_accounts").fetchone()
+        assert row is not None
+        assert (row[0] is None) is stays_due
+        assert (found["sync_error"] is None) is stays_due
+
+    def test_schedule_survives_a_database_outage(
+        self, eric: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        syncs = eric.app.state.syncs  # type: ignore[attr-defined]
+        tries: list[int] = []
+
+        async def down() -> None:
+            tries.append(1)
+            if len(tries) == 3:
+                raise asyncio.CancelledError
+            raise OperationalError("", None, Exception("down"))
+
+        monkeypatch.setattr(syncs, "sync_due", down)
+        monkeypatch.setattr(background, "_CHECK_SECONDS", 0)
+
+        async def run() -> None:
+            with suppress(asyncio.CancelledError):
+                await syncs.run_schedule()
+
+        asyncio.run(run())
+
+        assert len(tries) == 3
 
 
 class TestVisibility:

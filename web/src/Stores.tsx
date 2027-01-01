@@ -24,6 +24,7 @@ function AccountRow({ account }: { account: StoreAccount }) {
     api("PATCH", path, { is_private }),
   );
   const disconnect = useChange(() => api("DELETE", path));
+  const syncing = sync.isPending || account.is_syncing;
   const error = sync.error ?? change.error ?? disconnect.error;
 
   return (
@@ -36,11 +37,8 @@ function AccountRow({ account }: { account: StoreAccount }) {
             ? `Synced ${new Date(account.synced_at).toLocaleString()}`
             : "Not synced yet"}
         </small>
-        <button
-          disabled={sync.isPending}
-          onClick={() => sync.mutate(undefined)}
-        >
-          {sync.isPending ? "Syncing..." : "Sync"}
+        <button disabled={syncing} onClick={() => sync.mutate(undefined)}>
+          {syncing ? "Syncing..." : "Sync"}
         </button>
         <button
           disabled={disconnect.isPending}
@@ -65,7 +63,7 @@ function AccountRow({ account }: { account: StoreAccount }) {
         />
         Private: hide these games from everyone else
       </label>
-      {account.sync_error && (
+      {account.sync_error && !syncing && (
         <p role="alert">The last sync failed. {account.sync_error}.</p>
       )}
       {error && <p role="alert">{error.message}</p>}
@@ -77,6 +75,10 @@ export function Stores({ steamResult }: { steamResult: string | null }) {
   const { data, error } = useQuery({
     queryKey: ["stores"],
     queryFn: () => api<StoresInfo>("GET", "/stores"),
+    refetchInterval: (query) =>
+      query.state.data?.accounts.some((account) => account.is_syncing)
+        ? 1_000
+        : false,
   });
   const connect = useChange(async () => {
     const { url } = await api<{ url: string }>("POST", "/stores/steam/sign-in");

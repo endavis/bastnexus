@@ -228,6 +228,7 @@ const steamAccount: StoreAccount = {
   is_private: false,
   synced_at: "2027-01-01T00:00:00Z",
   sync_error: null,
+  is_syncing: false,
   games: 1,
 };
 
@@ -284,8 +285,8 @@ test("connects Steam, and manages the account", async () => {
   );
 
   answers["POST /stores/accounts/a1/sync"] = () => {
-    stores.accounts = [{ ...steamAccount, sync_error: "Steam is down" }];
-    return Response.json(stores.accounts[0]);
+    stores.accounts = [{ ...steamAccount, is_syncing: true }];
+    return Response.json(stores.accounts[0], { status: 202 });
   };
   answers["PATCH /stores/accounts/a1"] = () => Response.json(steamAccount);
   answers["DELETE /stores/accounts/a1"] = () =>
@@ -297,7 +298,10 @@ test("connects Steam, and manages the account", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Stores" }));
 
   fireEvent.click(await screen.findByRole("button", { name: "Sync" }));
-  const alert = await screen.findByText(/Steam is down/);
+  await screen.findByRole("button", { name: "Syncing..." });
+  // The page asks again by itself until the sync has ended.
+  stores.accounts = [{ ...steamAccount, sync_error: "Steam is down" }];
+  const alert = await screen.findByText(/Steam is down/, {}, { timeout: 3000 });
   expect(alert.getAttribute("role")).toBe("alert");
   fireEvent.click(screen.getByLabelText(/^Private/));
   await waitFor(() =>

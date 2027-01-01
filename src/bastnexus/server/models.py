@@ -116,6 +116,8 @@ class StoreAccount(Base):
     """The last complete sync."""
     sync_error: Mapped[str | None]
     """Why the sync after that failed, for the user to read."""
+    sync_tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """When the last sync ended, whether it worked or not."""
 
     user: Mapped[User] = relationship()
 
