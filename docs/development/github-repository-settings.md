@@ -230,8 +230,7 @@ each workflow, its trigger, and required permissions.
 | **Benchmark** | `benchmark.yml` | Push to `main`, PR to `main`, `workflow_dispatch` | `contents: read` (per job: `contents: write` on `store`) |
 | **Mutation Testing** | `mutation.yml` | Scheduled (Sunday midnight UTC), `workflow_dispatch` | `contents: read` (per job: `issues: write` on `report`) |
 | **Mutation Start Check** | `mutation-start.yml` | PR to `main` (opened, synchronize, reopened) that changes `src/`, the selected tests, `pyproject.toml` or `uv.lock` | `contents: read` |
-| **Release** | `release.yml` | Tag push (`vX.Y.Z`), `workflow_dispatch` (fails unless run for a `vX.Y.Z` tag) | `contents: read`, `id-token: write` (per job: `contents: write`) |
-| **TestPyPI** | `testpypi.yml` | Tag push (PEP 440 prerelease tags: `v*a[0-9]*`, `v*b[0-9]*`, `v*rc[0-9]*`, `v*.dev[0-9]*`), `workflow_dispatch` | `contents: read`, `id-token: write` |
+| **Release** | `release.yml` | Tag push (`vX.Y.Z`), `workflow_dispatch` (fails unless run for a `vX.Y.Z` tag) | `contents: read`, `id-token: write` (per job: `contents: write`, `packages: write`) |
 | **Repository Settings Check** | `repo-settings-check.yml` | Scheduled (Monday 05:31 UTC), `workflow_dispatch` | `contents: read`, `issues: write` |
 
 ### Workflows that must not run pull request code
@@ -267,50 +266,18 @@ unknown is read from the log of a run.
   `full_matrix: true` and `all_os: true` to test every supported version on every OS.
 - **Merge Gate** requires the `ready-to-merge` label on a PR before the
   `require-label` status check passes. This is a manual gate added by a reviewer.
-- **Release** publishes to TestPyPI first, then PyPI, then creates a GitHub
-  Release with auto-generated notes and SBOM attachments.
+- **Release** publishes the container image, then the Helm chart, then creates a GitHub
+  Release with auto-generated notes, the Python package and SBOM attachments.
 
 For detailed CI configuration, see the [CI/CD Testing Guide](ci-cd-testing.md).
 
 ## GitHub Environments
 
-Release workflows use GitHub environments for OIDC-based publishing.
+The publishing jobs of `release.yml` use one environment, `release`. GitHub creates it on the first
+run, with no protection rules. Add a required reviewer to it to approve each release by hand.
 
-| Environment | Used By | Purpose |
-| :--- | :--- | :--- |
-| `testpypi` | `release.yml`, `testpypi.yml` | Publish pre-release and release packages to TestPyPI |
-| `pypi` | `release.yml` | Publish release packages to PyPI |
-
-### OIDC Trusted Publisher Configuration
-
-Both environments use PyPI's trusted publisher mechanism instead of API tokens.
-PyPI scopes each trusted publisher per `(owner, repo, workflow, environment)`
-tuple, so the template requires **three** separate registrations — one for
-each `(workflow, env)` pair the publish flow uses:
-
-| # | Host | Workflow | Environment | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | TestPyPI | `testpypi.yml` | `testpypi` | Pre-release uploads (PEP 440 prerelease tags such as `v0.1.0a0`) |
-| 2 | TestPyPI | `release.yml` | `testpypi` | Production-release canary (before PyPI) |
-| 3 | PyPI | `release.yml` | `pypi` | Production-release publish |
-
-For every registration, supply the same common fields:
-
-- **Publisher:** GitHub Actions
-- **Owner:** Your GitHub username or organization
-- **Repository:** Your repository name
-
-Then fill in the row-specific **Workflow** and **Environment** from the
-table above. Missing registration #2 is the most common failure mode —
-pre-releases still work, but the first production release fails at the
-`release.yml` TestPyPI canary step with `403 Invalid API Token: OIDC
-scoped token is not valid for project`.
-
-**Automated:** Partial. Run `doit repo_publish_setup` to create the `testpypi`
-and `pypi` environments in one step (idempotent). Trusted publishers must
-still be configured manually on PyPI and TestPyPI — see the instructions
-printed by `doit repo_publish_setup` and the
-[release automation guide](release-and-automation.md#github-environments-trusted-publishing).
+Publishing uses the workflow's own `GITHUB_TOKEN`, so there is no secret to set up. Nothing is
+published to PyPI, so `doit repo_publish_setup` is not needed.
 
 ## Secrets and Variables
 
@@ -332,9 +299,6 @@ Codecov; opting in adds the Codecov PR comment, history and badge.
 
 The upload authenticates with OIDC (`use_oidc: true`, `id-token: write`), so no `CODECOV_TOKEN`
 secret is needed, and `disable_search: true` uploads only `tmp/coverage.xml`.
-
-PyPI publishing uses OIDC (trusted publishers), so no `PYPI_TOKEN` secret is
-needed.
 
 !!! note "App credentials are strongly recommended"
     `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` are technically optional,
@@ -495,8 +459,8 @@ PRs with these labels are excluded from auto-generated notes:
 After creating a new repository from the template, these items require manual
 configuration:
 
-1. **Environments** -- Run `doit repo_publish_setup` to create the `testpypi` and `pypi` environments in one step
-2. **OIDC Trusted Publishers** -- Configure on PyPI and TestPyPI
+1. **Environments** -- None to create: `release` appears on the first release
+2. **Packages** -- After the first release, check that the image and chart are public
 3. **Variables and secrets** -- Optionally set `CODECOV_ENABLED=true` ([Codecov opt-in](#codecov-opt-in)) and add release app credentials
 4. **CODEOWNERS** -- Filled in with the owner by configuration; check it for a project made another way
 5. **Dependabot** -- Verify Dependabot is enabled in repository settings

@@ -318,7 +318,7 @@ def _publishing_jobs(workflow: dict[Any, Any]) -> list[str]:
     return [
         name
         for name, job in workflow["jobs"].items()
-        if any("gh-action-pypi-publish" in str(s.get("uses", "")) for s in job.get("steps", []))
+        if (job.get("permissions") or {}).get("packages") == "write"
     ]
 
 
@@ -355,13 +355,13 @@ class TestReleaseGates:
 
     def test_publish_without_environment_is_rejected(self) -> None:
         workflow = copy.deepcopy(_load("release.yml"))
-        del workflow["jobs"]["publish"]["environment"]
+        del workflow["jobs"]["publish-image"]["environment"]
         with pytest.raises(AssertionError, match="environment"):
             check_release_publishing(workflow)
 
     def test_publish_not_needing_the_tests_is_rejected(self) -> None:
         workflow = copy.deepcopy(_load("release.yml"))
-        workflow["jobs"]["publish-testpypi"]["needs"] = "guard"
+        workflow["jobs"]["publish-image"]["needs"] = "guard"
         with pytest.raises(AssertionError, match="tests"):
             check_release_publishing(workflow)
 

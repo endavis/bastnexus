@@ -17,7 +17,7 @@ This guide covers automated versioning, release management, governance validatio
 ## Table of Contents
 - [Automated Versioning](#automated-versioning)
 - [Release Management](#release-management)
-- [GitHub Environments & Trusted Publishing](#github-environments-trusted-publishing)
+- [Publishing](#publishing)
 - [Release Notes](#release-notes)
 - [PR Merging](#pr-merging)
 - [Security & Quality Tasks](#security-quality-tasks)
@@ -44,7 +44,7 @@ v1.0.0         # Major release
 v1.1.0         # Minor release (new features)
 v1.1.1         # Patch release (bug fixes)
 
-# Pre-releases (for TestPyPI) — PEP440 format emitted by commitizen
+# Pre-releases (publish nothing) — PEP440 format emitted by commitizen
 v1.0.0a0         # Alpha release
 v1.0.0b1         # Beta release
 v1.0.0rc0        # Release candidate
@@ -132,7 +132,7 @@ uv run doit release_create --increment=major   # 1.0.0 → 2.0.0
 uv run doit release_create --increment=minor   # 1.0.0 → 1.1.0
 uv run doit release_create --increment=patch   # 1.0.0 → 1.0.1
 
-# Open a pre-release PR (TestPyPI)
+# Open a pre-release PR (publishes nothing)
 uv run doit release_create --prerelease=alpha  # 1.0.0 → 1.0.1a0
 uv run doit release_create --prerelease=beta
 uv run doit release_create --prerelease=rc
@@ -193,30 +193,9 @@ uv run doit release_tag
 release tag on `HEAD` that matches the project's `[tool.commitizen] tag_format`, then
 empties `dist/` before `uv build`, so a stale artifact is never uploaded (#1457).
 
-### Pre-releases (TestPyPI)
+### Pre-releases
 
-Pass `--prerelease=<type>` to `doit release_create` to open a pre-release PR:
-
-| Type | Use when |
-| --- | --- |
-| `alpha` | Early, unstable snapshots for internal testing |
-| `beta` | Feature-complete but not yet stable |
-| `rc` | Release candidate; only fixes expected before the final release |
-
-Pre-release tags (e.g. `v1.2.0a0`, `v1.2.0b1`, `v1.2.0rc0`, `v1.2.0.dev2`)
-trigger the TestPyPI publish workflow; production tags (e.g. `v1.2.0`) trigger
-TestPyPI followed by PyPI.
-See the [Workflow Triggers](../../.github/CONTRIBUTING.md#workflow-triggers)
-table in `CONTRIBUTING.md` for the full mapping.
-
-To try a pre-release, install it from TestPyPI. Its dependencies are on the real PyPI, so name both indexes:
-
-```bash
-uv pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ your-package==1.2.0a0
-```
-
-TestPyPI does not accept a second upload of the same version, so a fix to a pre-release is a new pre-release.
-The workflows publish; do not run `uv publish` by hand for a release.
+`doit release_create --prerelease=alpha` (or `beta`, `rc`) still opens a pre-release PR, but no workflow runs for a tag such as `v1.2.0a0`, so nothing is published. Extend `release.yml` if pre-releases are ever wanted.
 
 ### Downstream opt-ins: static version and hand-written changelog
 
@@ -293,151 +272,43 @@ new version in either case. Any later abort discards what the release changed be
 git commit -m "feat: add new feature (#99)"
 git commit -m "fix: resolve bug (#100)"
 
-# 2. Cut an alpha for internal testing
-uv run doit release_create --prerelease=alpha
-# --> Opens PR "release: v0.2.0a0"
-# --> Reviewer merges the PR
-uv run doit release_tag
-# --> Tag v0.2.0a0 pushed; TestPyPI publish triggered
-
-# 3. Install from TestPyPI for testing
-pip install --index-url https://test.pypi.org/simple/ your-package==0.2.0a0
-
-# 4. Fix issues and cut a beta
-git commit -m "fix: address alpha feedback (#101)"
-uv run doit release_create --prerelease=beta
-# --> ... merge PR, tag, publish to TestPyPI ...
-
-# 5. Cut the final release
+# 2. Cut the release
 uv run doit release_create
 # --> Opens PR "release: v0.2.0", reviewer merges
 uv run doit release_tag
-# --> Tag v0.2.0 pushed; publish workflow runs TestPyPI → PyPI
+# --> Tag v0.2.0 pushed; the release workflow publishes it
 ```
 
-Both publish workflows' `build` job runs `doit package_wheel_check --dist=dist` against the exact wheel
-that gets uploaded — installing it into a throwaway venv, importing it, and running every
-`[project.scripts]` entry with `--help` — so a packaging regression (missing module, broken entry
-point, missing `py.typed` or data file) fails the build step rather than reaching PyPI. The check
-also passes the pushed tag as `--expect-version`, so a wheel whose version is not the tag's fails
-too. `release.yml` always has a tag (its `guard` job requires one); `testpypi.yml` compares the
-version only on a tag push, and a manual run from a branch skips that comparison. See
-[`package_wheel_check`](doit-tasks-reference.md#package_wheel_check).
+The `build` job runs `doit package_wheel_check --dist=dist` against the exact wheel that gets attached to the release: it installs it into a throwaway venv, imports it, and runs every `[project.scripts]` entry with `--help`. It also passes the pushed tag as `--expect-version`, so a wheel whose version is not the tag's fails too. See [`package_wheel_check`](doit-tasks-reference.md#package_wheel_check).
 
-## GitHub Environments & Trusted Publishing
+## Publishing
 
-`release.yml` runs only for a tag named `vX.Y.Z`: its first job, `guard`, fails any other run, so a manual
-run from a branch cannot publish (#1442). To run a release again, start the workflow by hand with the tag
-as its ref; a second run for a tag that already has a GitHub release fails at `gh release create`.
+BastNexus publishes to GitHub only. The server is installed as a container image or Helm chart, and the agent from the package attached to a GitHub release, so PyPI isn't needed.
 
-The release and TestPyPI publish workflows (`.github/workflows/release.yml`
-and `.github/workflows/testpypi.yml`) authenticate to PyPI and TestPyPI via
-**OpenID Connect trusted publishing**. That flow requires two GitHub
-Environments to exist on the repository before the first publish can
-succeed:
+`release.yml` runs only for a tag named `vX.Y.Z`: its first job, `guard`, fails any other run, so a manual run from a branch cannot publish. After CI and the package build pass, it publishes in this order:
 
-| Environment | Used by | Purpose |
-| --- | --- | --- |
-| `testpypi` | `release.yml` (pre-publish canary), `testpypi.yml` | OIDC identity for TestPyPI |
-| `pypi` | `release.yml` (production step) | OIDC identity for PyPI |
+| Job | Result |
+| --- | --- |
+| `publish-image` | `ghcr.io/endavis/bastnexus` for `amd64`, tagged `X.Y.Z`, `X.Y` and `latest` |
+| `publish-chart` | `oci://ghcr.io/endavis/charts/bastnexus`, with the same version as the image |
+| `github-release` | A GitHub release with the wheel, source package and SBOMs |
 
-The environments are created empty — no protection rules, reviewers, or
-tag patterns are applied. The release workflows already restrict
-publishing on the Git-tag level (`release.yml` runs for `vX.Y.Z` tags, `testpypi.yml` for PEP 440
-prerelease tags), so layered
-tag-pattern protection on the environment itself is a reasonable future
-enhancement but not a blocker for publishing.
+It signs in with the workflow's own token, so there are no secrets to set up. The `release` environment is created on the first run; add a required reviewer to it to approve releases by hand.
 
-### One-step bootstrap: `doit repo_publish_setup`
+**After the first release,** check on the repository's Packages page that the image and chart are public, because a package's visibility is separate from the repository's.
 
-New projects should run `doit repo_publish_setup` once
-after first push:
+To run a release again, start the workflow by hand with the tag as its ref. It fails at `gh release create` if the GitHub release already exists.
 
-```bash
-doit repo_publish_setup
-```
-
-The task:
-
-1. Uses `gh` to determine the current repository's `owner/repo` slug.
-2. For each of `testpypi` and `pypi`: checks whether the environment
-   exists. Missing environments are created via `gh api -X PUT
-   repos/<owner>/<repo>/environments/<name>`.
-3. Prints follow-up instructions for registering the project as a
-   trusted publisher on TestPyPI and PyPI — a manual step that can only
-   be completed from the user's own PyPI session.
-
-Running the task twice is a no-op: existing environments are reported
-as `already exists` and skipped.
-
-### Managing individual environments
-
-The same helpers are available as standalone tasks:
-
-```bash
-# Create a single environment by name (idempotent)
-doit repo_env_create --name=pypi
-doit repo_env_create --name=testpypi
-
-# List all environments on the current repository
-doit repo_env_list
-```
-
-See [Doit Tasks Reference](doit-tasks-reference.md#repo_env_create) for the
-full option matrix.
-
-### Trusted-publisher registration (manual)
-
-Creating the GitHub Environment is only half the setup. The other half
-is registering this project as a trusted publisher on PyPI and TestPyPI,
-which must be done by the project owner through the PyPI web UI.
-
-PyPI scopes trusted publishers per `(owner, repo, workflow, environment)`
-tuple, and the template fires three distinct `(workflow, env)` pairs —
-two against TestPyPI and one against PyPI. Each pair needs its own
-registration:
-
-| # | Host | Registration page | Workflow | Environment | Purpose |
-| --- | --- | --- | --- | --- | --- |
-| 1 | TestPyPI | <https://test.pypi.org/manage/account/publishing/> | `testpypi.yml` | `testpypi` | Pre-release uploads (`v*-*` tags) |
-| 2 | TestPyPI | <https://test.pypi.org/manage/account/publishing/> | `release.yml` | `testpypi` | Production-release canary — `release.yml` uploads to TestPyPI before PyPI as a sanity check |
-| 3 | PyPI | <https://pypi.org/manage/account/publishing/> | `release.yml` | `pypi` | Production-release publish |
-
-For every form, supply the same common fields:
-
-- **PyPI project name** — the distribution name from `pyproject.toml`.
-- **Owner** — the GitHub user or organization that owns the repository.
-- **Repository name** — the repository name on GitHub.
-
-And use the per-row **Workflow filename** and **Environment name** from
-the table above.
-
-Skipping registration #2 is the most common mistake. Pre-releases still
-work (they use registration #1), but the first production release fails
-at `release.yml`'s TestPyPI canary step with a `403 Invalid API Token:
-OIDC scoped token is not valid for project` error — because
-`release.yml` + `testpypi` is a different scope from `testpypi.yml` +
-`testpypi`.
-
-Once all three sides are registered, pushing a `v*` tag (via `doit
-release_create` followed by `doit release_tag`) triggers the publish workflow,
-which authenticates via OIDC and uploads the built distribution.
-
-**Pinning.** `pypa/gh-action-pypi-publish` is pinned to the commit of a released version (`# vX.Y.Z` comment) like every other action, in `release.yml` and `testpypi.yml`. Dependabot's `github-actions` ecosystem updates the pin as it does the others.
-
-**Further reading**
-
-- [PyPI docs: Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
-- [GitHub docs: Configuring OpenID Connect in PyPI](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-pypi)
+The template's PyPI tasks (`doit repo_publish_setup`, `doit package_publish`) are still there but unused.
 
 ## Release Notes
 
-Release notes are automatically generated from merged pull requests when a GitHub release is created. The release workflow creates a GitHub release with auto-generated notes after publishing to PyPI.
+Release notes are automatically generated from merged pull requests when a GitHub release is created. The release workflow creates a GitHub release with auto-generated notes after publishing the image and chart.
 
 ### How It Works
 
 1. When a version tag (e.g., `v1.0.0`) is pushed, the release workflow runs
-2. After the package is published to PyPI, the `github-release` job creates a GitHub release
+2. After the image and chart are published, the `github-release` job creates a GitHub release
 3. GitHub generates release notes by categorizing merged PRs since the last release
 4. SBOM files are attached to the release as downloadable assets
 
@@ -736,8 +607,8 @@ This produces two files in the `tmp/` directory:
 SBOMs are automatically generated and attached to every GitHub release:
 
 1. During the **build** job, the built wheel is installed alone into a scratch environment and `cyclonedx-py` generates both JSON and XML SBOMs from it, so the SBOM lists the package's runtime dependencies and not the dev or security tools used to build it
-2. The SBOM files are uploaded as a separate `sbom` artifact (the `dist` artifact is wheels + sdist only, so twine in the publish jobs does not reject the SBOM files as `InvalidDistribution`)
-3. After publishing to PyPI, the **github-release** job downloads the `sbom` artifact and attaches both SBOMs to the GitHub release as downloadable assets
+2. The SBOM files are uploaded as a separate `sbom` artifact (the `dist` artifact is wheels + sdist only)
+3. After publishing the image and chart, the **github-release** job downloads the `sbom` artifact and attaches both SBOMs to the GitHub release as downloadable assets
 
 Users can download the SBOM from the GitHub release page for any version.
 
@@ -1015,8 +886,7 @@ uv run doit deps_licenses        # License compliance
 uv run doit deps_sbom            # Generate SBOM (CycloneDX)
 
 # Releases
-uv run doit release_create --prerelease=alpha   # Open a pre-release PR (TestPyPI)
-uv run doit release_create                      # Open a production release PR (PyPI)
+uv run doit release_create                      # Open a release PR
 uv run doit release_tag                  # Tag main after the release PR is merged
 ```
 

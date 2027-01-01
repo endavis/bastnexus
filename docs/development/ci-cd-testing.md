@@ -41,7 +41,7 @@ doit code_coverage
 
 BastNexus supports **one Python version at a time**, for both the server and the agent. `uv` and the container image supply it, so users never install Python themselves. Raise it with the `python-version-bump` skill.
 
-**Current active version:** Python 3.14
+**Current active version:** Python 3.15
 
 The matrix below still works if a second version is ever added. macOS is not a supported client, so CI runs Linux and Windows only.
 
@@ -68,7 +68,7 @@ To balance test coverage with CI efficiency:
 |-----|----------------------|-------------------|------|
 | Pull request (default) | Bookends (oldest + newest) | Linux on both; Windows on the newest only | 2 with one version |
 | `full-matrix` label | Every version, oldest through newest | Linux and Windows (`all_os: true`) | 2 per version |
-| Release and TestPyPI | Bookends | Linux and Windows (`all_os: true`) | 2 per version |
+| Release | Bookends | Linux and Windows (`all_os: true`) | 2 per version |
 
 `ci.yml` takes an `all_os` boolean input (default `false`) beside `full_matrix`. A pull request leaves it off, so older-Python Windows runs happen at release, not on every push. A manual dispatch with `full_matrix` but not `all_os` tests only the middle versions, and its setup job fails when there are none (#1377).
 
@@ -83,8 +83,8 @@ Python versions are configured in `.github/python-versions.json`:
 
 ```json
 {
-  "oldest": "3.14",
-  "newest": "3.14"
+  "oldest": "3.15",
+  "newest": "3.15"
 }
 ```
 
@@ -137,7 +137,7 @@ versions, raw `pytest` instead of `doit`, and mutable action tags this project's
 | `coverage` | `pytest --cov` on the newest Python on `ubuntu-latest`, in parallel with `test`, and with a PostgreSQL service for the database tests, which the other jobs skip, plus the opt-in Codecov upload (the only job holding `id-token: write`). Right after the tests it runs `tools/package_coverage.py`, the gate over the package alone (see [What the gate measures, and why](#what-the-gate-measures-and-why)); it runs even when the combined gate failed, and a failure fails the job. It logs which coverage core ran (`COVERAGE_DEBUG=core`) and prints the duration of each test over 0.05s (`--durations-min=0.05`), and uploads its JUnit report as the `junit-coverage` artifact. Skipped on `full_matrix` runs; the PR's own CI run already measures coverage on the newest Python. |
 | `lint` | `doit deps_check`, `doit code_format_check`, `doit code_lint`, `doit code_type_check`, `doit code_deadcode`, `doit code_security`, `doit code_spell_check`, `doit deps_audit` and `doit package_wheel_check`, on `ubuntu-latest`. Each runs even when one before it failed, so CI reports every failing check at once. A failure in any of them fails CI. |
 | `docs` | `doit docs_build`, described below |
-| `web` | ESLint, Prettier, TypeScript, Vitest and `npm audit` in `web/`, on Node.js 24 |
+| `web` | ESLint, Prettier, TypeScript, Vitest and `npm audit` in `web/`, on Node.js 26 |
 | `image` | Builds the container image, starts it with PostgreSQL through `deploy/compose/compose.yaml`, then requests the readiness check and the web UI |
 | `chart` | `helm lint` and `helm template` on `deploy/helm/bastnexus`, with the bundled and an external database |
 | `ci-complete` | Fails if any other job (`test`, `coverage`, `lint`, `docs`, `web`, `image`, `chart`) failed or was skipped. The one exception is `coverage`, whose skip passes only on a `full_matrix` run. It gives the run one result to require ([ADR-9013](../decisions/9013-python-version-support-policy.md)). |
@@ -259,12 +259,6 @@ behind.
 
 First-party `actions/*` are pinned too. "GitHub publishes it" is not a security boundary,
 and exempting them would leave most of the surface unpinned for no gain.
-
-**One deliberate exemption:** `pypa/gh-action-pypi-publish@release/v1`. PyPA documents
-that branch as the supported reference for trusted publishing and ships security fixes to
-it, and the workflows using it hold `id-token: write`. The exemption and its reason live
-in `PINNING_EXEMPT` in `tests/test_workflow_action_pinning.py`, which fails if it is ever
-added to without a reason or left in place after the action stops being used.
 
 **Permissions are least-privilege, and write is never reachable from a pull request.** A
 same-repo PR branch runs its own code; if a write-capable `GITHUB_TOKEN` is in scope,

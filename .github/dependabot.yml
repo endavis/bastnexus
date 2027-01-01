@@ -146,6 +146,13 @@ updates:
       prefix: "chore(deps)"
     cooldown:
       default-days: 7
+    # The container must run what CI tests. Change these by hand, together with
+    # .python-version and the Node.js version in ci.yml.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
     groups:
       docker-minor-and-patch:
         patterns:

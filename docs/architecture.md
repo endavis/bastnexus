@@ -181,7 +181,12 @@ If a user owns several copies of a game, the order is: installed copy, then the 
 - **Detection:** reads local data from Steam, Epic, GOG Galaxy and Heroic. Each source is a separate module, so one failure does not affect the others.
 - **Epic has two local formats.** The older launcher writes `.item` files under `%PROGRAMDATA%\Epic\EpicGamesLauncher\Data\Manifests`. The newer per-user launcher on the test PC uses `%LOCALAPPDATA%\com.epicgames.eglv2\installations.jsonl` instead. The agent must read both, and must report "can't read Epic's data" rather than "0 games" when it finds neither.
 - **Protocol:** versioned JSON messages. The server refuses incompatible agents with a clear "update required" message.
-- **Installing:** `uv tool install "bastnexus[agent]"` at first. uv supplies Python and installs into the user's home folder. Bundled `.exe` files are avoided for now because they are large and often trigger antivirus warnings.
+- **Installing:** with uv, from the package attached to a GitHub release. The web UI shows the exact command for the server's own version, so the two always match. uv supplies Python and installs into the user's home folder. Bundled `.exe` files are avoided for now because they are large and often trigger antivirus warnings.
+
+  ```bash
+  uv tool install "bastnexus[agent] @ https://github.com/endavis/bastnexus/releases/download/v<version>/bastnexus-<version>-py3-none-any.whl"
+  ```
+- **No PyPI.** A shorter command would be its only benefit. It can be added later if people outside the household want it.
 - **Updates:** v1 only reports that a new version exists.
 - **Replaceable:** the protocol is plain JSON with a published schema, so the agent alone could be rewritten in Go if a polished installer is needed later.
 
@@ -367,7 +372,7 @@ HTTPS through your reverse proxy is recommended everywhere and required for thre
 - **Jobs:** Procrastinate, a Python job queue stored in PostgreSQL, for syncs, metadata, hashing and cleanup. Hashing and other heavy work runs outside the web process so it can't stall requests.
 - **Search:** PostgreSQL full-text and trigram search.
 - **UI:** React, TypeScript, Vite and TanStack Query, built into static files that the server serves.
-- **Python version:** one version, pinned for both server and agent.
+- **Python version:** one version, 3.15, for both server and agent.
 
 One repository and one Python package, with `server` and `agent` extras so the agent doesn't install server dependencies. Both share the message definitions.
 

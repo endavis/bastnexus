@@ -9,4 +9,7 @@ exclude = [
     "LICENSE",
     # No macOS client, and one Python version: nothing left for a nightly run to add.
     ".github/workflows/nightly-matrix.yml",
+    # Nothing is published to PyPI.
+    ".github/workflows/testpypi.yml",
+    "tests/test_testpypi_workflow.py",
 ]

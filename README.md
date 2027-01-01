@@ -2,8 +2,7 @@
 
 [![CI](https://github.com/endavis/bastnexus/actions/workflows/ci.yml/badge.svg)](https://github.com/endavis/bastnexus/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/endavis/bastnexus/branch/main/graph/badge.svg)](https://codecov.io/gh/endavis/bastnexus)
-[![PyPI version](https://badge.fury.io/py/bastnexus.svg)](https://badge.fury.io/py/bastnexus)
-[![Python 3.14+](https://img.shields.io/badge/python-3.14+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.15+](https://img.shields.io/badge/python-3.15+-blue.svg)](https://www.python.org/downloads/)
 
 A self-hosted game library that launches your games.
 
@@ -65,7 +64,7 @@ Key documentation files:
 
 ### Prerequisites
 
-- Python 3.14+
+- Python 3.15+
 - [uv](https://github.com/astral-sh/uv) - Fast Python package installer
 - [direnv](https://direnv.net/) - Automatic environment variable loading (optional but recommended)
 
@@ -126,8 +125,7 @@ A release goes through a pull request. Run both steps from `main`.
 
 **1. Open the release PR:**
 ```bash
-doit release_create                     # Production release (PyPI)
-doit release_create --prerelease=alpha  # Pre-release (TestPyPI): alpha, beta or rc
+doit release_create
 ```
 This automated task will:
 1.  Calculate the next version based on conventional commits.
@@ -139,9 +137,9 @@ This automated task will:
 ```bash
 doit release_tag
 ```
-This tags `main` with `v<version>` and pushes the tag:
-- A production tag (e.g., `v1.0.0`) triggers the `release` workflow, which publishes to TestPyPI and then PyPI.
-- A pre-release tag (e.g., `v1.0.1a0`) triggers the `testpypi` workflow.
+This tags `main` with `v<version>` and pushes the tag. The `release` workflow then publishes the
+container image and Helm chart to the GitHub Container Registry, and creates a GitHub release with
+the Python package attached. Nothing goes to PyPI, and pre-release tags publish nothing.
 
 ### Environment Variables
 
@@ -199,7 +197,7 @@ doit pyproject_format # Format pyproject.toml with pyproject-fmt
 
 # Version Management (Commitizen)
 doit code_commit        # Interactive commit with conventional format
-doit release_create       # Open a release PR (--prerelease=alpha|beta|rc for TestPyPI)
+doit release_create       # Open a release PR
 doit release_tag   # Tag main after the release PR merges
 
 # Documentation
