@@ -98,7 +98,7 @@ class Metadata:
     ) -> None:
         by_id = await igdb.by_store_id(store, [entry.store_id for entry in entries])
         rest = sorted({entry.title for entry in entries if entry.store_id not in by_id})
-        by_title = await igdb.by_title(rest)
+        by_title = await igdb.by_title(store, rest)
         found = {
             entry.id: game
             for entry in entries

@@ -85,10 +85,18 @@ def test_nothing_is_asked_without_credentials(stores: Stores, igdb: FakeIgdb) ->
 def test_joins_what_titles_miss_and_adds_details(stores: Stores, igdb: FakeIgdb) -> None:
     stores.own("steam", "BioShock (2007)")  # 1
     stores.own("gog", "BioShock™")  # 2
-    stores.own("epic", "Bioshock Original")  # item3
+    stores.own("epic", "Bioshock Original")
     genres = [{"id": 5, "name": "Shooter"}]
-    ids = (STEAM, "1"), (GOG, "2"), (EPIC, "item3")
-    igdb.add(20, "BioShock", *ids, summary="Rapture.", first_release_date=1187654400, genres=genres)
+    igdb.add(
+        20,
+        "BioShock",
+        (STEAM, "1"),
+        (GOG, "2"),
+        alternative_names=[{"id": 1, "name": "BioShock: Original"}],
+        summary="Rapture.",
+        first_release_date=1187654400,
+        genres=genres,
+    )
     stores.sync("steam", "gog", "epic")
     assert len(stores.games()) == 3
 
@@ -113,6 +121,7 @@ def test_finds_a_title_only_if_one_game_has_it(stores: Stores, igdb: FakeIgdb) -
     igdb.add(1, "Hades", summary="Escape.")
     igdb.add(2, "Prey", summary="2006")
     igdb.add(3, "PREY", summary="2017")
+    igdb.add(4, "The 'Quoted' Game", summary="Quotes.")
     stores.sync("steam")
 
     set_up(stores.client)
@@ -121,9 +130,37 @@ def test_finds_a_title_only_if_one_game_has_it(stores: Stores, igdb: FakeIgdb) -
     assert {game["title"]: game["summary"] for game in stores.games()} == {
         "Hades™": "Escape.",
         "Prey": "",
-        'The "Quoted" Game': "",
+        'The "Quoted" Game': "Quotes.",
         "Unknown": "",
     }
+
+
+def test_searches_for_titles_with_other_punctuation(stores: Stores, igdb: FakeIgdb) -> None:
+    stores.own("epic", "Cities Skylines", "Hades")
+    igdb.add(1, "Cities: Skylines", summary="Build.")
+    igdb.add(2, "Cities: Skylines II", summary="Build more.")
+    igdb.add(3, "Hades", summary="Escape.")
+    stores.sync("epic")
+
+    set_up(stores.client)
+    look_up(stores.client)
+
+    assert [game["summary"] for game in stores.games()] == ["Build.", "Escape."]
+    assert igdb.searched == ["Cities Skylines"]  # a request each, so only where needed
+
+
+def test_a_store_decides_between_games_with_one_title(stores: Stores, igdb: FakeIgdb) -> None:
+    stores.own("epic", "Inside", "Limbo")
+    igdb.add(1, "Inside", (STEAM, "9"), summary="Another")
+    igdb.add(2, "INSIDE", (EPIC, "inside"), summary="Dive")
+    igdb.add(3, "Limbo", (EPIC, "limbo"), summary="One")
+    igdb.add(4, "LIMBO", (EPIC, "limbo-2"), summary="Two")
+    stores.sync("epic")
+
+    set_up(stores.client)
+    look_up(stores.client)
+
+    assert [game["summary"] for game in stores.games()] == ["Dive", ""]
 
 
 def test_a_store_id_of_several_games_is_not_guessed(stores: Stores, igdb: FakeIgdb) -> None:
@@ -194,7 +231,7 @@ def test_joins_games_that_were_joined_before(stores: Stores, igdb: FakeIgdb) -> 
     stores.own("epic", "Two")
     stores.own("gog", "One")  # joined with Steam's by title
     igdb.add(1, "Number 1", (STEAM, "1"))
-    igdb.add(2, "Number 2", (EPIC, "item2"), (GOG, "3"))
+    igdb.add(2, "Two", (GOG, "3"))
     stores.sync("steam", "epic", "gog")
 
     set_up(stores.client)
@@ -268,9 +305,8 @@ def test_details_of_hidden_entries_stay_hidden(
 ) -> None:
     stores.own("steam", "Portal")
     stores.own("epic", "Portal")
-    igdb.add(1, "Portal: Secret", (EPIC, "item2"), summary="Secret")
-    igdb.add(2, "Portal", summary="One")
-    igdb.add(3, "PORTAL", summary="Two")
+    igdb.add(1, "Portal", (EPIC, "some-slug"), summary="Secret")
+    igdb.add(2, "PORTAL", summary="Other")
     stores.sync("steam", "epic")
     set_up(stores.client)
     look_up(stores.client)

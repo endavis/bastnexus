@@ -267,8 +267,8 @@ The paste step is awkward, but these stores do not let a self-hosted site receiv
 
 **Then, IGDB** for details and for matches that titles miss, and SteamGridDB for artwork. Both are optional and need free credentials from the admin. IGDB is free for non-commercial use, limited to 4 requests per second, and requires a Twitch developer app. It allows storing its data, and even prefers that. Entries are looked up by:
 
-1. The store ID in IGDB's external game IDs.
-2. An exact title, by the same rule as above, only if exactly one computer game has it.
+1. The store ID in IGDB's external game IDs. This works for Steam and GOG. IGDB's IDs for Epic are none of the three in Epic's library.
+2. The title, by the same rule as above, including other names that IGDB lists. Only if exactly one computer game has it, or exactly one that the store sells.
 3. For ROMs, a file hash lookup if a suitable database is chosen, then the cleaned file name.
 4. A choice by hand.
 
@@ -569,7 +569,7 @@ Phases 3 and 4 don't depend on each other and can be swapped.
 
 ### Still to verify
 
-- Which of Epic's three IDs IGDB uses. All three are looked up.
+- What IGDB uses as the ID of an Epic game. Until then, those are found by title.
 - How long a GOG sign-in keeps renewing when the server has been off for weeks.
 - **Two real PCs at once.** With games installed and the agent running on both, Play in each browser must start the game only on its own PC. Test before the Phase 2 agent is released.
 - Whether the agent can reliably bring a game to the front, Epic games especially.

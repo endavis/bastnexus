@@ -27,7 +27,7 @@ The secret is encrypted with [`BASTNEXUS_SECRET_KEY`](steam.md) and never shown 
 
 ## What it does
 
-Games are looked up in the background, soon after they first appear and then every 30 days. BastNexus looks for the store's ID first, then for the exact title. If several games fit, it doesn't guess, and the game simply has no details.
+Games are looked up in the background, soon after they first appear and then every 30 days. Steam and GOG games are found by their store's ID, and all others by title. If several games fit, BastNexus doesn't guess, and the game simply has no details.
 
 Games that admins [separated](library.md#fix-a-match) stay separate, and two entries from the same store are never joined automatically.
 

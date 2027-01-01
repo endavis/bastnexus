@@ -317,6 +317,7 @@ class FakeIgdb:
         self.secret = "igdbsecret"
         self.token = ""
         self.queries: list[str] = []
+        self.searched: list[str] = []
         self.status = 200
         self.refuses = ""
         """Answers questions with this text in them like one it doesn't understand."""
@@ -324,8 +325,14 @@ class FakeIgdb:
 
     def add(self, number: int, name: str, *external: tuple[int, str], **more: object) -> None:
         """Add a game and the stores that sell it."""
-        self.games[number] = {"id": number, "name": name, **more}
+        sold = [{"id": 1, "external_game_source": source} for source, _ in external]
+        self.games[number] = {"id": number, "name": name, "external_games": sold, **more}
         self.external += [(source, uid, number) for source, uid in external]
+
+    @staticmethod
+    def _words(game: dict[str, Any]) -> set[str]:
+        others = [other["name"] for other in game.get("alternative_names", [])]
+        return set(re.findall(r"\w+", " ".join([game["name"], *others]).lower()))
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         """Answer the server."""
@@ -352,6 +359,12 @@ class FakeIgdb:
                 if at == source and uid in uids
             ]
             return httpx2.Response(200, json=found)
+        if searched := re.match('search "([^"]*)"', body):
+            self.searched.append(searched[1])
+            words = set(re.findall(r"\w+", searched[1].lower()))
+            return httpx2.Response(
+                200, json=[game for game in self.games.values() if words & self._words(game)]
+            )
         names = {name.lower() for name in re.findall(r'name ~ "([^"]*)"', body)}
         matching = [game for game in self.games.values() if game["name"].lower() in names]
         return httpx2.Response(200, json=matching)

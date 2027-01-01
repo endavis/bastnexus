@@ -29,7 +29,12 @@ _SOURCES = {Store.STEAM: 1, Store.GOG: 5, Store.EPIC: 26}
 _COMPUTERS = "(3,6,13,14)"  # Linux, Windows, DOS and Mac
 _DETAILS = ("name", "summary", "first_release_date", "genres.name")
 _SAFE_ID = re.compile(r"[\w.-]+", re.ASCII)
-_SIGNS = re.compile("[™®©℠]")
+_REMOVED = re.compile(r'[™®©℠"\\]')
+_CANDIDATES = (
+    f"fields {','.join(_DETAILS)},alternative_names.name,external_games.external_game_source;"
+    f" where platforms = {_COMPUTERS}"
+)
+_UNREADABLE = (KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError)
 
 
 @dataclass(frozen=True)
@@ -66,13 +71,52 @@ def _details(entry: dict[str, Any]) -> Details:
     )
 
 
-def _ids_at_igdb(store: Store, store_id: str) -> list[str]:
-    """List what IGDB may know a store's game by.
+@dataclass(frozen=True)
+class _Candidate:
+    """A game that may be the one."""
 
-    Epic has three IDs for each, and IGDB doesn't document which of them it uses.
-    """
-    parts = store_id.split(":") if store == Store.EPIC else [store_id]
-    return [part for part in parts if _SAFE_ID.fullmatch(part)]
+    details: Details
+    other_names: tuple[str, ...]
+    sources: frozenset[int]
+    """The stores that sell it, by IGDB's numbers."""
+
+
+def _candidates(answer: list[dict[str, Any]]) -> list[_Candidate]:
+    try:
+        return [
+            _Candidate(
+                details=_details(entry),
+                other_names=tuple(
+                    clean_text(other.get("name")) for other in entry.get("alternative_names", [])
+                ),
+                sources=frozenset(
+                    sold.get("external_game_source", 0) for sold in entry.get("external_games", [])
+                ),
+            )
+            for entry in answer
+        ]
+    except _UNREADABLE:
+        raise StoreError("IGDB sent something that BastNexus can't read") from None
+
+
+def _fitting(found: list[_Candidate], key: str) -> list[_Candidate]:
+    """Choose the games with a title, or else those that are also known by it."""
+    return [game for game in found if match_key(game.details.name) == key] or [
+        game for game in found if key in map(match_key, game.other_names)
+    ]
+
+
+def _only(found: list[_Candidate], store: Store) -> Details | None:
+    """Return the only candidate, or the only one that *store* sells."""
+    games = {game.details.id: game for game in found}
+    if len(games) > 1:
+        games = {id_: game for id_, game in games.items() if _SOURCES[store] in game.sources}
+    return next(iter(games.values())).details if len(games) == 1 else None
+
+
+def _plain(title: str) -> str:
+    """Remove what IGDB's titles don't have, and what would end a text in a query."""
+    return " ".join(_REMOVED.sub(" ", title).split())
 
 
 class Igdb:
@@ -134,10 +178,12 @@ class Igdb:
             await asyncio.sleep(_PAUSE_SECONDS)
 
     async def by_store_id(self, store: Store, store_ids: Iterable[str]) -> dict[str, Details]:
-        """Find games by their IDs at *store*. Leaves out those that fit several games."""
-        wanted = {store_id: _ids_at_igdb(store, store_id) for store_id in store_ids}
-        uids = sorted({uid for found in wanted.values() for uid in found})
-        if not uids:
+        """Find games by their IDs at *store*. Leaves out those that fit several games.
+
+        Finds nothing for Epic: what IGDB has there is none of the IDs in Epic's library.
+        """
+        uids = [store_id for store_id in store_ids if _SAFE_ID.fullmatch(store_id)]
+        if not uids or store == Store.EPIC:
             return {}
         quoted = ",".join(f'"{uid}"' for uid in uids)
         answer = await self._ask(
@@ -152,49 +198,47 @@ class Igdb:
                 if isinstance(entry.get("game"), dict):
                     game = _details(entry["game"])
                     known[str(entry["uid"])][game.id] = game
-        except KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError:
+        except _UNREADABLE:
             raise StoreError("IGDB sent something that BastNexus can't read") from None
-        result = {}
-        for store_id, its_uids in wanted.items():
-            games = {id_: game for uid in its_uids for id_, game in known.get(uid, {}).items()}
-            if len(games) == 1:
-                (result[store_id],) = games.values()
-        return result
+        return {
+            uid: game for uid, games in known.items() if len(games) == 1 for game in games.values()
+        }
 
-    async def by_title(self, titles: Sequence[str]) -> dict[str, Details]:
-        """Find computer games by their exact titles. Leaves out those that fit several games."""
-        plain = {title: " ".join(_SIGNS.sub("", title).split()) for title in titles}
-        # There is no documented way to have these in a query.
-        usable = [
-            title for title in titles if match_key(title) and not set(plain[title]) & set('"\\')
-        ]
-        if not usable:
-            return {}
-        names = " | ".join(f'name ~ "{plain[title]}"' for title in usable)
-        try:
-            answer = await self._ask(
-                "games",
-                f"fields {','.join(_DETAILS)}; where platforms = {_COMPUTERS} & ({names});"
-                f" limit {_MOST_RESULTS};",
-            )
-            incomplete = len(answer) >= _MOST_RESULTS
-        except _BadQueryError:
-            answer, incomplete = [], True
-        if incomplete:
-            # One strange title must not keep the others from being found.
-            if len(usable) == 1:
-                return {}
-            half = len(usable) // 2
-            return await self.by_title(usable[:half]) | await self.by_title(usable[half:])
-        known: defaultdict[str, dict[int, Details]] = defaultdict(dict)
-        try:
-            for game in map(_details, answer):
-                known[match_key(game.name)][game.id] = game
-        except KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError:
-            raise StoreError("IGDB sent something that BastNexus can't read") from None
+    async def by_title(self, store: Store, titles: Iterable[str]) -> dict[str, Details]:
+        """Find computer games at *store* by title. Leaves out those that fit several games."""
+        keys = {title: match_key(title) for title in titles}
+        usable = [title for title, key in keys.items() if key]
+        candidates = await self._exactly(usable)
         result = {}
         for title in usable:
-            games = known.get(match_key(title), {})
-            if len(games) == 1:
-                (result[title],) = games.values()
+            # The comparison at IGDB minds punctuation. Its search doesn't, but takes one
+            # request for each title.
+            found = [game for game in candidates if match_key(game.details.name) == keys[title]]
+            if not found:
+                found = _fitting(await self._search(title), keys[title])
+            if game := _only(found, store):
+                result[title] = game
         return result
+
+    async def _exactly(self, titles: Sequence[str]) -> list[_Candidate]:
+        if not titles:
+            return []
+        names = " | ".join(f'name ~ "{_plain(title)}"' for title in titles)
+        try:
+            answer = await self._ask("games", f"{_CANDIDATES} & ({names}); limit {_MOST_RESULTS};")
+            if len(answer) < _MOST_RESULTS:
+                return _candidates(answer)
+        except _BadQueryError:
+            pass
+        # One strange title must not keep the others from being found.
+        if len(titles) == 1:
+            return []
+        half = len(titles) // 2
+        return await self._exactly(titles[:half]) + await self._exactly(titles[half:])
+
+    async def _search(self, title: str) -> list[_Candidate]:
+        try:
+            answer = await self._ask("games", f'search "{_plain(title)}"; {_CANDIDATES}; limit 50;')
+        except _BadQueryError:
+            return []
+        return _candidates(answer)
