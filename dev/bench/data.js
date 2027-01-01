@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798839006626,
+  "lastUpdate": 1798839315394,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -215,6 +215,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 5.378828540159058e-7",
             "extra": "mean: 2.2003455458937333 usec\nrounds: 47170"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ee5c39892244b1d4c5ef7ba7b81a59ee22306679",
+          "message": "chore: remove the breaking-change check (merges PR #11, addresses #10)\n\nchore: remove the breaking-change check (#10)\n\nIt compares Python functions, which matters for a library. BastNexus is\nan application that nobody imports, so the check failed on routine changes.\n\n- Remove the workflow, its tests and the griffe development package\n- Describe what counts as a breaking change for BastNexus\n\nAddresses #10\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T21:34:35Z",
+          "tree_id": "89a0dd1cc4c61c7883da8607961f29038235df90",
+          "url": "https://github.com/endavis/bastnexus/commit/ee5c39892244b1d4c5ef7ba7b81a59ee22306679"
+        },
+        "date": 1798839314689,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3196464.9496145197,
+            "unit": "iter/sec",
+            "range": "stddev: 4.39477915648282e-8",
+            "extra": "mean: 312.84560155136245 nsec\nrounds: 192050"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 570623.8141856046,
+            "unit": "iter/sec",
+            "range": "stddev: 3.1908665769321725e-7",
+            "extra": "mean: 1.7524680448663048 usec\nrounds: 62594"
           }
         ]
       }
