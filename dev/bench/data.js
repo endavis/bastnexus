@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798838196549,
+  "lastUpdate": 1798839006626,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -177,6 +177,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000002330185342240663",
             "extra": "mean: 2.3561553819828003 usec\nrounds: 47306"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0f0541d51993b25b2f949c7e15c973d073e613f5",
+          "message": "chore: remove the template's sample code (merges PR #9, addresses #8)\n\n* chore: remove the template's sample code (#8)\n\n- Remove `bastnexus.core`, the `greet` command and the examples, with\n  their tests and benchmarks\n- Rewrite the CLI guide and API reference for BastNexus\n- Let `doit pr_merge` delete `node_modules` and `dist` with a worktree\n\nAddresses #8\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n* chore: note the removal of the sample code (#8)\n\nBREAKING CHANGE: `bastnexus.greet`, `bastnexus.core` and the `bastnexus greet` command are gone. They were the project template's sample code and have no replacement.\n\nAddresses #8\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T21:29:36Z",
+          "tree_id": "0832b51fc8c8c8071fd8568eceef7d5b1d16d71c",
+          "url": "https://github.com/endavis/bastnexus/commit/0f0541d51993b25b2f949c7e15c973d073e613f5"
+        },
+        "date": 1798839006270,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2641589.5118755703,
+            "unit": "iter/sec",
+            "range": "stddev: 6.706690962658415e-8",
+            "extra": "mean: 378.5599524469584 nsec\nrounds: 194970"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 454474.07197755453,
+            "unit": "iter/sec",
+            "range": "stddev: 5.378828540159058e-7",
+            "extra": "mean: 2.2003455458937333 usec\nrounds: 47170"
           }
         ]
       }
