@@ -318,6 +318,9 @@ class FakeIgdb:
         self.token = ""
         self.queries: list[str] = []
         self.searched: list[str] = []
+        self.images: dict[str, bytes] = {}
+        self.fetched: list[str] = []
+        self.image_status = 200
         self.status = 200
         self.refuses = ""
         """Answers questions with this text in them like one it doesn't understand."""
@@ -337,6 +340,13 @@ class FakeIgdb:
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         """Answer the server."""
         body = request.content.decode()
+        if request.url.host == "images.igdb.com":
+            image_id = request.url.path.rsplit("/", 1)[1].removesuffix(".jpg")
+            self.fetched.append(image_id)
+            if self.image_status != 200:
+                return httpx2.Response(self.image_status)
+            image = self.images.get(image_id)
+            return httpx2.Response(200, content=image) if image else httpx2.Response(404)
         if request.url.path == "/oauth2/token":
             if dict(parse_qsl(body))["client_secret"] != self.secret:
                 return httpx2.Response(403, json={"message": "invalid client secret"})

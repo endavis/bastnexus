@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
+from uuid import uuid4
 
 import httpx2
 import psycopg
@@ -320,3 +322,89 @@ def test_details_of_hidden_entries_stay_hidden(
     answer = sam.get("/api/v1/library")
     assert len(answer.json()) == 1
     assert "Secret" not in answer.text
+
+
+JPEG = b"\xff\xd8\xff\xe0 a picture"
+
+
+def cover_of(client: TestClient) -> str | None:
+    (game,) = client.get("/api/v1/library").json()
+    cover: str | None = game["cover"]
+    return cover
+
+
+@pytest.fixture
+def portal(stores: Stores, igdb: FakeIgdb) -> Stores:
+    """A library with one game that has a cover."""
+    stores.own("steam", "Portal")
+    igdb.add(1, "Portal", (STEAM, "1"), cover={"id": 5, "image_id": "co1x7d"})
+    igdb.images["co1x7d"] = JPEG
+    stores.sync("steam")
+    set_up(stores.client)
+    return stores
+
+
+def test_covers_are_fetched_once_and_served_from_here(
+    portal: Stores, igdb: FakeIgdb, browser: Callable[[], TestClient]
+) -> None:
+    look_up(portal.client)
+    look_up(portal.client)
+
+    assert igdb.fetched == ["co1x7d"]
+    cover = cover_of(portal.client)
+    answer = portal.client.get(f"/api/v1/library/covers/{cover}")
+    assert answer.content == JPEG
+    assert answer.headers["Content-Type"] == "image/jpeg"
+    assert "immutable" in answer.headers["Cache-Control"]
+    assert browser().get(f"/api/v1/library/covers/{cover}").status_code == 401
+    assert portal.client.get(f"/api/v1/library/covers/{uuid4()}").status_code == 404
+
+
+@pytest.mark.parametrize("image", [None, b"<svg onload=alert(1)>", JPEG + bytes(1_000_000)])
+def test_only_small_jpegs_are_kept(portal: Stores, igdb: FakeIgdb, image: bytes | None) -> None:
+    igdb.images = {"co1x7d": image} if image else {}
+
+    look_up(portal.client)
+    look_up(portal.client)
+
+    assert cover_of(portal.client) is None
+    assert igdb.fetched == ["co1x7d"]  # not asked for again
+    assert info(portal.client)["igdb_problem"] is None
+
+
+def test_failed_covers_are_tried_again(portal: Stores, igdb: FakeIgdb) -> None:
+    igdb.image_status = 503
+    look_up(portal.client)
+    assert cover_of(portal.client) is None
+    assert "cover" in info(portal.client)["igdb_problem"]
+
+    igdb.image_status = 200
+    look_up(portal.client)
+    assert cover_of(portal.client)
+    assert info(portal.client)["igdb_problem"] is None
+
+
+def test_a_new_cover_replaces_the_old_one(
+    portal: Stores, igdb: FakeIgdb, empty_database: Settings
+) -> None:
+    look_up(portal.client)
+    old = cover_of(portal.client)
+    igdb.games[1]["cover"] = {"id": 6, "image_id": "co2new"}
+    igdb.images["co2new"] = JPEG + b"2"
+    again(empty_database)
+
+    look_up(portal.client)
+
+    new = cover_of(portal.client)
+    assert new != old
+    assert portal.client.get(f"/api/v1/library/covers/{new}").content == JPEG + b"2"
+    assert portal.client.get(f"/api/v1/library/covers/{old}").status_code == 404
+
+
+def test_odd_image_ids_are_not_used(portal: Stores, igdb: FakeIgdb) -> None:
+    igdb.games[1]["cover"] = {"id": 5, "image_id": "../../other"}
+
+    look_up(portal.client)
+
+    assert igdb.fetched == []
+    assert info(portal.client)["igdb_found"] == 1

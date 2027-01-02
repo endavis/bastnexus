@@ -12,7 +12,7 @@ tags:
 
 The **Library** page lists your games from every store you have [connected](steam.md), and those that others in the household don't keep [private](steam.md#who-sees-your-games). You can search by title, or show only your own.
 
-Each game has a button for every store where you own it. Games that only someone else owns have none.
+Choose a game to see its details. It has a button for every store where you own it. Games that only someone else owns have none. Covers and details come from [IGDB](igdb.md), if an admin set that up.
 
 ## Games in several stores
 
@@ -24,7 +24,7 @@ In doubt, games stay separate too, for example when one store sells two games wi
 
 ## Fix a match
 
-Admins can change this under **Fix match**, below each game. It changes the library for everyone, and syncs don't undo it.
+Admins can change this under **Fix match**, in a game's details. It changes the library for everyone, and syncs don't undo it.
 
-- **Join with another game:** then find the other one, with the search if needed, and choose **This one**.
+- **Join with another game:** then find the other one, with the search if needed, and choose it.
 - **Separate:** makes one store's version a game of its own.

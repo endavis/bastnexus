@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 
 import { api, STORE_NAMES, useChange, type Entry, type Game } from "./api";
 
@@ -56,67 +56,17 @@ function EntryRow({ entry, title }: { entry: Entry; title: string }) {
   );
 }
 
-function Details({ game }: { game: Game }) {
-  const facts = [game.released?.slice(0, 4), ...game.genres].filter(Boolean);
-  return (
-    <>
-      {facts.length > 0 && (
-        <div>
-          <small>{facts.join(", ")}</small>
-        </div>
-      )}
-      {game.summary && (
-        <details>
-          <summary aria-label={`About ${game.title}`}>About</summary>
-          <p>{game.summary}</p>
-        </details>
-      )}
-    </>
-  );
-}
-
 /** What an admin can do about a game that was matched wrongly, or not at all. */
-function FixMatch({
-  game,
-  joining,
-  onJoin,
-}: {
-  game: Game;
-  joining: Game | null;
-  onJoin: (game: Game | null) => void;
-}) {
-  const join = useChange(async (first: Game) => {
-    await api("POST", `/library/games/${first.id}/join`, {
-      other_id: game.id,
-    });
-    onJoin(null);
-  });
+function FixMatch({ game, onJoin }: { game: Game; onJoin: () => void }) {
   const separate = useChange((entry: Entry) =>
     api("POST", `/library/entries/${entry.id}/separate`),
   );
-  const error = join.error ?? separate.error;
 
-  if (joining) {
-    return (
-      <>
-        {joining.id !== game.id && (
-          <button
-            disabled={join.isPending}
-            aria-label={`${game.title} is the same game`}
-            onClick={() => join.mutate(joining)}
-          >
-            This one
-          </button>
-        )}
-        {error && <p role="alert">{error.message}</p>}
-      </>
-    );
-  }
   return (
     <details>
-      <summary aria-label={`Fix match of ${game.title}`}>Fix match</summary>
+      <summary>Fix match</summary>
       <div className="row">
-        <button onClick={() => onJoin(game)}>Join with another game</button>
+        <button onClick={onJoin}>Join with another game</button>
         {game.entries.length > 1 &&
           game.entries.map((entry) => (
             <button
@@ -129,8 +79,41 @@ function FixMatch({
             </button>
           ))}
       </div>
-      {error && <p role="alert">{error.message}</p>}
+      {separate.error && <p role="alert">{separate.error.message}</p>}
     </details>
+  );
+}
+
+function GameDialog({
+  game,
+  isAdmin,
+  onJoin,
+  onClose,
+}: {
+  game: Game;
+  isAdmin: boolean;
+  onJoin: () => void;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  const facts = [game.released?.slice(0, 4), ...game.genres].filter(Boolean);
+
+  return (
+    <dialog ref={dialog} aria-labelledby="game-title" onClose={onClose}>
+      <div className="row">
+        <h3 id="game-title">{game.title}</h3>
+        <button className="end" onClick={() => dialog.current?.close()}>
+          Close
+        </button>
+      </div>
+      {facts.length > 0 && <p>{facts.join(", ")}</p>}
+      {game.entries.map((entry) => (
+        <EntryRow key={entry.id} entry={entry} title={game.title} />
+      ))}
+      {game.summary && <p>{game.summary}</p>}
+      {isAdmin && <FixMatch game={game} onJoin={onJoin} />}
+    </dialog>
   );
 }
 
@@ -141,7 +124,24 @@ export function Library({ isAdmin }: { isAdmin: boolean }) {
   });
   const [search, setSearch] = useState("");
   const [onlyMine, setOnlyMine] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [joining, setJoining] = useState<Game | null>(null);
+  const join = useChange(async ([first, other]: [Game, Game]) => {
+    await api("POST", `/library/games/${first.id}/join`, {
+      other_id: other.id,
+    });
+    setJoining(null);
+  });
+  const open = data?.find((game) => game.id === openId);
+
+  function choose(game: Game) {
+    if (!joining) setOpenId(game.id);
+    else if (
+      window.confirm(`Join ${joining.title} and ${game.title} for everyone?`)
+    )
+      join.mutate([joining, game]);
+  }
+
   // Keeps typing smooth when the list is long.
   const wanted = useDeferredValue(search).trim().toLowerCase();
   const games = data?.filter(
@@ -186,27 +186,47 @@ export function Library({ isAdmin }: { isAdmin: boolean }) {
           </div>
           {joining && (
             <div className="row banner" role="status">
-              <span>Which game is the same as {joining.title}?</span>
+              <span>Choose the game that is the same as {joining.title}.</span>
               <button onClick={() => setJoining(null)}>Cancel</button>
+              {join.error && <span role="alert">{join.error.message}</span>}
             </div>
           )}
-          <ul className="list">
+          <ul className="covers">
             {games.map((game) => (
               <li key={game.id}>
-                <strong>{game.title}</strong>
-                <Details game={game} />
-                {game.entries.map((entry) => (
-                  <EntryRow key={entry.id} entry={entry} title={game.title} />
-                ))}
-                {isAdmin && (
-                  <FixMatch game={game} joining={joining} onJoin={setJoining} />
-                )}
+                <button
+                  disabled={join.isPending || joining?.id === game.id}
+                  onClick={() => choose(game)}
+                >
+                  {game.cover ? (
+                    <img
+                      src={`/api/v1/library/covers/${game.cover}`}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="no-cover" />
+                  )}
+                  {game.title}
+                </button>
               </li>
             ))}
           </ul>
+          {open && (
+            <GameDialog
+              key={open.id}
+              game={open}
+              isAdmin={isAdmin}
+              onJoin={() => {
+                setOpenId(null);
+                setJoining(open);
+              }}
+              onClose={() => setOpenId(null)}
+            />
+          )}
           {data.some((game) => game.released || game.summary) && (
             <small>
-              Game details from{" "}
+              Covers and details from{" "}
               <a href="https://www.igdb.com" target="_blank" rel="noreferrer">
                 IGDB.com
               </a>
