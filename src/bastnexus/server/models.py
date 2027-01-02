@@ -151,15 +151,16 @@ class IgdbGame(Base):
 
 
 class Cover(Base):
-    """A cover from IGDB, kept here so that browsers never have to ask there."""
+    """A cover from IGDB or a store, kept here so that browsers never have to ask there."""
 
     __tablename__ = "covers"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     """Random: IGDB's own ID would let anyone test whether a private account has a game."""
     image_id: Mapped[str] = mapped_column(unique=True)
+    """IGDB's ID for it, or the address of a store's picture."""
     image: Mapped[bytes | None] = mapped_column(LargeBinary)
-    """A JPEG. Empty when IGDB has none after all."""
+    """Empty when IGDB has none after all."""
 
 
 class StoreGame(Base):
@@ -180,6 +181,9 @@ class StoreGame(Base):
     """An admin made this a game of its own, so it is never joined automatically."""
     igdb_id: Mapped[int | None] = mapped_column(ForeignKey("igdb_games.id"), index=True)
     igdb_tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    artwork: Mapped[str | None]
+    """The ``image_id`` of the store's picture. Empty when it has none, or IGDB has a cover."""
+    artwork_tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class StoreCopy(Base):
@@ -213,3 +217,5 @@ class EpicItem(Base):
     title: Mapped[str]
     is_game: Mapped[bool]
     windows_app: Mapped[str | None]
+    picture: Mapped[str | None]
+    """The address of its box art."""

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
@@ -19,6 +20,9 @@ _ANYONE = f"{_OPENID_VERSION}/identifier_select"
 _CLAIMED_ID = re.compile(r"https://steamcommunity\.com/openid/id/([0-9]{17})")
 # What Steam must vouch for. Anything unsigned could have been added on the way.
 _MUST_BE_SIGNED = {"op_endpoint", "claimed_id", "identity", "return_to", "response_nonce"}
+
+_PICTURES = "https://shared.steamstatic.com/store_item_assets"
+_PICTURE_PATH = re.compile(r"steam/apps/[\w/-]+\.\w+(?:\?t=\d+)?", re.ASCII)
 
 # A profile that always exists, to try a key with.
 _SOMEONE = "76561197960287930"
@@ -136,3 +140,34 @@ def _game(entry: dict[str, Any]) -> OwnedGame:
         minutes_played=int(entry.get("playtime_forever", 0)),
         last_played_at=datetime.fromtimestamp(played, UTC) if played > 86400 else None,
     )
+
+
+async def pictures(http: AsyncClient, store_ids: Iterable[str]) -> dict[str, list[str]]:
+    """Return the addresses of each game's pictures, best first. Needs no key."""
+    question = {
+        "ids": [{"appid": int(store_id)} for store_id in store_ids],
+        "context": {"language": "english", "country_code": "US"},
+        "data_request": {"include_assets": True},
+    }
+    try:
+        response = await http.get(
+            f"{API}/IStoreBrowseService/GetItems/v1/", params={"input_json": json.dumps(question)}
+        )
+    except HTTPError:
+        raise StoreError("Steam can't be reached") from None
+    try:
+        return {
+            str(item["appid"]): _addresses(item.get("assets") or {})
+            for item in _read(response).get("store_items", [])
+            if item.get("appid")
+        }
+    except KeyError, TypeError, AttributeError:
+        raise StoreError("Steam sent a list that BastNexus can't read") from None
+
+
+def _addresses(assets: dict[str, Any]) -> list[str]:
+    form = str(assets.get("asset_url_format", ""))
+    # The wide picture comes last. Old games and tools may have no other.
+    names = [assets[kind] for kind in ("library_capsule", "header") if assets.get(kind)]
+    paths = [form.replace("${FILENAME}", str(name)) for name in names]
+    return [f"{_PICTURES}/{path}" for path in paths if _PICTURE_PATH.fullmatch(path)]

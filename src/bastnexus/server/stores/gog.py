@@ -30,6 +30,8 @@ _CLIENT = (
 _REDIRECT = "https://embed.gog.com/on_login_success?origin=client"
 _AUTH = "https://auth.gog.com"
 _SITE = "https://embed.gog.com"
+_PRODUCTS = "https://api.gog.com/v2/games"
+_PICTURE = re.compile(r"(https://images\.gog(?:-statics)?\.com/[0-9a-f]{64})\.\w+")
 _MOST_PAGES = 1000
 
 SIGN_IN_URL = f"{_AUTH}/auth?" + urlencode(
@@ -195,6 +197,23 @@ def _statistics(stats: Any) -> tuple[int, datetime | None]:  # noqa: ANN401  # J
             when = when.replace(tzinfo=UTC)
         return int(mine["playtime"]), when
     return 0, None
+
+
+async def pictures(http: AsyncClient, store_id: str) -> list[str]:
+    """Return the address of a game's box art. Anyone may ask for that."""
+    try:
+        response = await http.get(f"{_PRODUCTS}/{quote(store_id, safe='')}")
+    except HTTPError:
+        raise StoreError("GOG can't be reached") from None
+    if response.status_code == 404:
+        return []  # no longer sold
+    answer = _read(response)
+    try:
+        address = str(answer["_links"]["boxArtImage"]["href"])
+    except KeyError, TypeError:
+        return []
+    found = _PICTURE.fullmatch(address)
+    return [f"{found[1]}_glx_vertical_cover.jpg"] if found else []
 
 
 def open_url(store_id: str) -> str:

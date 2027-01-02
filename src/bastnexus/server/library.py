@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import aliased
 
 from bastnexus.server import matching
+from bastnexus.server.covers import media_type
 from bastnexus.server.database import Database
 from bastnexus.server.models import (
     Cover,
@@ -60,13 +63,19 @@ class GameInfo(BaseModel):
     released: date | None
     genres: list[str]
     summary: str
+    """These three are empty when IGDB isn't set up, or doesn't know the game."""
     cover: UUID | None
-    """These four are empty when IGDB isn't set up, or doesn't know the game."""
+    """From IGDB, or else from a store."""
     entries: list[Entry]
 
 
-_Known = dict[UUID, tuple[IgdbGame, UUID | None]]
-"""What IGDB says about store entries, with the cover."""
+@dataclass
+class _Known:
+    """What is known about store entries, by their IDs."""
+
+    details: dict[UUID, IgdbGame] = field(default_factory=dict)
+    covers: dict[UUID, UUID] = field(default_factory=dict)
+    artwork: dict[UUID, UUID] = field(default_factory=dict)
 
 
 class JoinRequest(BaseModel):
@@ -89,14 +98,18 @@ def _launch_url(game: StoreGame) -> str | None:
 
 def _info(game_id: UUID, entries: list[Entry], known: _Known) -> GameInfo:
     """Describe a game by what the viewer may see of it."""
-    details, cover = next((known[entry.id] for entry in entries if entry.id in known), (None, None))
+    ids = [entry.id for entry in entries]
+    details = next((known.details[id_] for id_ in ids if id_ in known.details), None)
+    pictures = [
+        covers[id_] for covers in (known.covers, known.artwork) for id_ in ids if id_ in covers
+    ]
     return GameInfo(
         id=game_id,
         title=entries[0].title,
         released=details.released if details else None,
         genres=details.genres if details else [],
         summary=details.summary if details else "",
-        cover=cover,
+        cover=pictures[0] if pictures else None,
         entries=entries,
     )
 
@@ -106,11 +119,22 @@ async def list_games(session: CurrentSession, database: Database) -> list[GameIn
     """List your games, and those that others in the household don't keep private."""
     mine = StoreAccount.user_id == session.user_id
     shared = StoreAccount.is_private.is_(False) & StoreCopy.removed_at.is_(None)
+    store_cover = aliased(Cover)
     rows = await database.execute(
-        select(Game.id, StoreGame, StoreCopy, User.id, User.username, IgdbGame, Cover.id)
+        select(
+            Game.id,
+            StoreGame,
+            StoreCopy,
+            User.id,
+            User.username,
+            IgdbGame,
+            Cover.id,
+            store_cover.id,
+        )
         .join(StoreGame, StoreGame.game_id == Game.id)
         .outerjoin(IgdbGame, IgdbGame.id == StoreGame.igdb_id)
         .outerjoin(Cover, (Cover.image_id == IgdbGame.cover) & Cover.image.is_not(None))
+        .outerjoin(store_cover, store_cover.image_id == StoreGame.artwork)
         .join(StoreCopy, StoreCopy.game_id == StoreGame.id)
         .join(StoreAccount, StoreAccount.id == StoreCopy.account_id)
         .join(User, User.id == StoreAccount.user_id)
@@ -119,8 +143,8 @@ async def list_games(session: CurrentSession, database: Database) -> list[GameIn
     )
     entries: dict[UUID, Entry] = {}
     games: defaultdict[UUID, list[Entry]] = defaultdict(list)
-    known: _Known = {}
-    for game_id, store_game, copy, owner_id, owner, igdb_game, cover_id in rows:
+    known = _Known()
+    for game_id, store_game, copy, owner_id, owner, igdb_game, cover_id, artwork_id in rows:
         entry = entries.get(store_game.id)
         if entry is None:
             entry = entries[store_game.id] = Entry(
@@ -132,7 +156,11 @@ async def list_games(session: CurrentSession, database: Database) -> list[GameIn
             )
             games[game_id].append(entry)
             if igdb_game:
-                known[entry.id] = igdb_game, cover_id
+                known.details[entry.id] = igdb_game
+            if cover_id:
+                known.covers[entry.id] = cover_id
+            if artwork_id:
+                known.artwork[entry.id] = artwork_id
         is_mine = owner_id == session.user_id
         removed = copy.removed_at is not None
         entry.copies.append(
@@ -165,7 +193,7 @@ async def get_cover(cover_id: UUID, _: CurrentSession, database: Database) -> Re
         "Cache-Control": "private, max-age=31536000, immutable",
         "X-Content-Type-Options": "nosniff",
     }
-    return Response(image, media_type="image/jpeg", headers=headers)
+    return Response(image, media_type=media_type(image), headers=headers)
 
 
 @router.post("/games/{game_id}/join", status_code=204, dependencies=[Depends(require_admin)])

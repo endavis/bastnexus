@@ -12,7 +12,7 @@ tags:
 
 The **Library** page lists your games from every store you have [connected](steam.md), and those that others in the household don't keep [private](steam.md#who-sees-your-games). You can search by title, or show only your own.
 
-Choose a game to see its details. It has a button for every store where you own it. Games that only someone else owns have none. Covers and details come from [IGDB](igdb.md), if an admin set that up.
+Choose a game to see its details. It has a button for every store where you own it. Games that only someone else owns have none. Details come from [IGDB](igdb.md), if an admin set that up. So do covers, and a game that has none there shows the store's own picture, if the store has one. New games get theirs within a few minutes of a sync.
 
 ## Games in several stores
 

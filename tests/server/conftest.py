@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import json
 import os
 import re
 import time
@@ -105,6 +106,8 @@ class FakeSteam:
     def __init__(self) -> None:
         self.libraries: dict[str, list[dict[str, Any]]] = {}
         self.hidden: set[str] = set()
+        self.assets: dict[int, dict[str, str]] = {}
+        """The names of games' pictures."""
         self.limited: set[int] = set()
         """Games with limited profile features, which Steam lists only when asked to."""
         self.answer: Callable[[], httpx2.Response] | None = None
@@ -113,6 +116,13 @@ class FakeSteam:
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         """Answer the server."""
+        if "GetItems" in request.url.path:
+            asked = json.loads(request.url.params["input_json"])["ids"]
+            items = [
+                {"appid": app["appid"], "assets": self.assets.get(app["appid"], {})}
+                for app in asked
+            ]
+            return httpx2.Response(200, json={"response": {"store_items": items}})
         if request.url.path == "/openid/login":
             form = dict(parse_qsl(request.content.decode()))
             # Like the real one, confirms each sign-in once.
@@ -256,6 +266,7 @@ class FakeGog:
         self.total: int | None = None
         """Replaces the real total."""
         self.stats: list[dict[str, Any]] = []
+        self.box_art: dict[str, str] = {}
         self.failing: dict[str, int] = {}
         """Error codes to answer with, by a part of the path."""
         self._tokens = 0
@@ -266,6 +277,10 @@ class FakeGog:
         for part, status in self.failing.items():
             if part in path:
                 return httpx2.Response(status, json={})
+        if path.startswith("/v2/games/"):
+            address = self.box_art.get(path.rsplit("/", 1)[1])
+            links = {"boxArtImage": {"href": address}} if address else {}
+            return httpx2.Response(200 if address else 404, json={"_links": links})
         if path == "/token":
             return self._token(dict(query))
         if request.headers["Authorization"] != f"Bearer {self.access_token}":
@@ -390,14 +405,52 @@ def igdb() -> FakeIgdb:
     return FakeIgdb()
 
 
+class FakePictures:
+    """A stand-in for the servers that hold the stores' pictures."""
+
+    HOSTS = ("shared.steamstatic.com", "images.gog-statics.com", "cdn1.epicgames.com")
+
+    def __init__(self) -> None:
+        self.images: dict[str, bytes] = {}
+        """By a part of the address."""
+        self.fetched: list[str] = []
+        self.failing: dict[str, int] = {}
+        """Error codes to answer with, by a part of the address."""
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        """Answer the server."""
+        address = str(request.url)
+        self.fetched.append(address)
+        for part, status in self.failing.items():
+            if part in address:
+                return httpx2.Response(status)
+        for part, image in self.images.items():
+            if part in address:
+                return httpx2.Response(200, content=image)
+        return httpx2.Response(404)
+
+
+@pytest.fixture
+def pictures() -> FakePictures:
+    """The stores' pictures, as the server sees them."""
+    return FakePictures()
+
+
 @pytest.fixture
 def server(
-    empty_database: Settings, steam: FakeSteam, epic: FakeEpic, gog: FakeGog, igdb: FakeIgdb
+    empty_database: Settings,
+    steam: FakeSteam,
+    epic: FakeEpic,
+    gog: FakeGog,
+    igdb: FakeIgdb,
+    pictures: FakePictures,
 ) -> Iterator[TestClient]:
     """A new server without accounts, seen from a browser."""
     settings = empty_database.model_copy(update={"secret_key": SecretStr(SECRET_KEY)})
 
     def handle(request: httpx2.Request) -> httpx2.Response:
+        if request.url.host in FakePictures.HOSTS:
+            return pictures.handle(request)
         match request.url.host.split(".")[-2]:
             case "epicgames":
                 return epic.handle(request)

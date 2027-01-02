@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from bastnexus import __version__
 from bastnexus.server import accounts, library, server_settings
+from bastnexus.server.artwork import Artwork
 from bastnexus.server.database import migrate
 from bastnexus.server.encryption import Cipher
 from bastnexus.server.metadata import Metadata
@@ -133,6 +134,7 @@ def create_app(
             async with asyncio.TaskGroup() as group:
                 group.create_task(app.state.syncs.run_schedule())
                 group.create_task(app.state.metadata.run_schedule())
+                group.create_task(app.state.artwork.run_schedule())
 
         working = asyncio.create_task(work())
         yield
@@ -159,6 +161,7 @@ def create_app(
     app.state.cipher = Cipher(settings.encryption_key) if settings.encryption_key else None
     app.state.syncs = BackgroundSyncs(engine, http, app.state.cipher)
     app.state.metadata = Metadata(engine, http, app.state.cipher)
+    app.state.artwork = Artwork(engine, http, app.state.cipher)
     app.state.sign_ins = stores.PendingSignIns()
     app.add_exception_handler(OperationalError, _database_down)
     routers = (
