@@ -265,6 +265,13 @@ class TestSync:
         sync(eric)
         assert library(eric)["Hades"]["launch_url"]
 
+    def test_lists_games_with_limited_profile_features(
+        self, eric: TestClient, steam: FakeSteam
+    ) -> None:
+        steam.limited.add(1145360)
+        sync(eric)
+        assert library(eric)["Hades"]["launch_url"]
+
     @pytest.mark.parametrize(
         ("answer", "says"),
         [

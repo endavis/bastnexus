@@ -108,6 +108,9 @@ async def owned_games(http: AsyncClient, key: str, steam_id: str) -> list[OwnedG
         steamid=steam_id,
         include_appinfo="true",
         include_played_free_games="true",
+        # Not documented. Without it, Steam silently leaves out the games that its store marks
+        # "Profile Features Limited".
+        skip_unvetted_apps="false",
     )
     if "game_count" not in answer:
         raise StoreError(
