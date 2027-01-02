@@ -1,6 +1,6 @@
 ---
 title: Installation Guide
-description: How to install and set up your project
+description: Setting up a copy of the source code to work on BastNexus
 audience:
   - users
   - contributors
@@ -20,7 +20,7 @@ tags:
 
 ## Install a Release
 
-No release exists yet. The server will be installed as a container image or with Helm, and the agent from the Python package attached to a GitHub release. See the [architecture document](../architecture.md#13-deployment).
+To run BastNexus, see [Install the Server](server.md). This page is for working on its source code.
 
 ## Install from Source
 

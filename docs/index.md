@@ -11,7 +11,7 @@ tags:
 
 # BastNexus Documentation
 
-BastNexus is a self-hosted game library that launches your games. It has just been started and can list your Steam, Epic and GOG games, and start them through each store's launcher.
+BastNexus is a self-hosted game library that launches your games. It can list your Steam, Epic and GOG games, and start them through each store's launcher.
 
 - [Architecture](architecture.md): what it will do, how launching and store sync work, and the roadmap
 - [Contributing](https://github.com/endavis/bastnexus/blob/main/.github/CONTRIBUTING.md)
@@ -20,7 +20,7 @@ BastNexus is a self-hosted game library that launches your games. It has just be
 
 ### For Users
 
-- **[Installation](getting-started/installation.md)** - How to install the package
+- **[Install the Server](getting-started/server.md)** - Docker Compose, Kubernetes, backups and updates
 - **[Accounts](usage/accounts.md)** - Setting up the first admin, adding people, and lost passwords
 - **[Library](usage/library.md)** - Finding and starting games, and fixing wrong matches
 - **[IGDB](usage/igdb.md)** - Covers, release years, genres, summaries and better matching
@@ -33,6 +33,7 @@ BastNexus is a self-hosted game library that launches your games. It has just be
 
 ### For Contributors
 
+- **[Installation](getting-started/installation.md)** - Setting up the source code
 - **[Contributing Guide](https://github.com/endavis/pyproject-template/blob/main/.github/CONTRIBUTING.md)** - Development workflow, coding standards, and best practices (**source of truth**)
 - **[Code of Conduct](https://github.com/endavis/pyproject-template/blob/main/.github/CODE_OF_CONDUCT.md)** - Community guidelines
 - **[AI First 5 Minutes](development/ai/first-5-minutes.md)** - Narrative walkthrough of the AI agent workflow (primary agent: Claude Code)
