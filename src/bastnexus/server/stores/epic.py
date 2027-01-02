@@ -25,6 +25,9 @@ _LIBRARY = "https://library-service.live.use1a.on.epicgames.com/library/api/publ
 _CATALOG = "https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace"
 _MOST_PAGES = 1000
 _MOBILE = {"Android", "IOS", "iOS"}
+_PICTURES = ("DieselGameBoxTall", "OfferImageTall", "DieselGameBox")  # best first
+_PICTURE_ADDRESS = re.compile(r"https://[\w.-]+\.(?:epicgames|unrealengine)\.com/[^\s?#]+")
+_PICTURE_SIZE = "?w=360&h=480&resize=1"
 _JWT = "eg1"  # Epic's name for the kind of token that its library service needs
 
 _REDIRECT = f"https://www.epicgames.com/id/api/redirect?clientId={_CLIENT[0]}&responseType=code"
@@ -48,6 +51,8 @@ class Item:
     is_game: bool
     windows_app: str | None
     """An item can also have an app for the Mac."""
+    picture: str | None
+    """The address of its box art."""
 
 
 def find_code(pasted: str) -> str | None:
@@ -179,9 +184,21 @@ async def item(http: AsyncClient, access_token: str, record: Record) -> Item | N
                 ),
                 None,
             ),
+            picture=_picture(found.get("keyImages") or []),
         )
     except TypeError, AttributeError:
         raise StoreError("Epic sent an answer that BastNexus can't read") from None
+
+
+def _picture(images: list[dict[str, Any]]) -> str | None:
+    addresses = {
+        image.get("type"): str(image.get("url")).split("?")[0].replace(" ", "%20")
+        for image in images
+    }
+    for kind in _PICTURES:
+        if _PICTURE_ADDRESS.fullmatch(addresses.get(kind, "")):
+            return addresses[kind] + _PICTURE_SIZE
+    return None
 
 
 def _is_game(paths: set[str], *, is_addon: bool) -> bool:

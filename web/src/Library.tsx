@@ -203,6 +203,12 @@ export function Library({ isAdmin }: { isAdmin: boolean }) {
                       src={`/api/v1/library/covers/${game.cover}`}
                       alt=""
                       loading="lazy"
+                      onLoad={({ currentTarget: image }) =>
+                        image.classList.toggle(
+                          "wide",
+                          image.naturalWidth > image.naturalHeight,
+                        )
+                      }
                     />
                   ) : (
                     <span className="no-cover" />

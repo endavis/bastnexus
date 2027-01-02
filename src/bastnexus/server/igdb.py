@@ -13,6 +13,7 @@ from typing import Any
 
 from httpx2 import AsyncClient, HTTPError, Response
 
+from bastnexus.server.covers import usable
 from bastnexus.server.matching import match_key
 from bastnexus.server.models import Store
 from bastnexus.server.stores import KeyRefusedError, StoreError, clean_text
@@ -29,8 +30,6 @@ _RENEW_EARLY_SECONDS = 3600
 _SOURCES = {Store.STEAM: 1, Store.GOG: 5, Store.EPIC: 26}
 _COMPUTERS = "(3,6,13,14)"  # Linux, Windows, DOS and Mac
 _DETAILS = ("name", "summary", "first_release_date", "genres.name", "cover.image_id")
-_JPEG = b"\xff\xd8\xff"
-_MOST_IMAGE_BYTES = 1_000_000
 _SAFE_ID = re.compile(r"[\w.-]+", re.ASCII)
 _REMOVED = re.compile(r'[™®©℠"\\]')
 _CANDIDATES = (
@@ -88,8 +87,7 @@ async def get_cover(http: AsyncClient, image_id: str) -> bytes | None:
         return None
     if response.status_code != 200:
         raise StoreError("IGDB answered with an error instead of a cover")
-    image = response.content
-    return image if image.startswith(_JPEG) and len(image) <= _MOST_IMAGE_BYTES else None
+    return usable(response.content)
 
 
 @dataclass(frozen=True)

@@ -10,11 +10,12 @@ from datetime import UTC, datetime, timedelta
 from itertools import batched
 
 from httpx2 import AsyncClient
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from bastnexus.server.covers import remove_unused
 from bastnexus.server.database import Lock, lock
 from bastnexus.server.encryption import Cipher
 from bastnexus.server.igdb import Credentials, Details, Igdb, get_cover
@@ -101,12 +102,8 @@ class Metadata:
 
     async def _get_covers(self, database: AsyncSession) -> None:
         """Fetch the covers that are missing, and remove those that no game has any more."""
+        await remove_unused(database)
         used = select(IgdbGame.cover).where(IgdbGame.cover.is_not(None))
-        await database.execute(
-            delete(Cover)
-            .where(Cover.image_id.not_in(used))
-            .execution_options(synchronize_session=False)
-        )
         have = select(Cover.image_id)
         missing = (await database.scalars(used.where(IgdbGame.cover.not_in(have)).distinct())).all()
         await database.commit()

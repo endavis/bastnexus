@@ -66,10 +66,10 @@ function Igdb({ settings }: { settings: ServerSettings }) {
     <>
       <h3>IGDB</h3>
       <p>
-        Optional. IGDB is an online game database that adds covers, release
-        years, genres and summaries, and helps to match games between stores. It
-        gets the titles and store IDs of the games here, but not who owns them.
-        Create a free app at{" "}
+        Optional. IGDB is an online game database that adds better covers,
+        release years, genres and summaries, and helps to match games between
+        stores. It gets the titles and store IDs of the games here, but not who
+        owns them. Create a free app at{" "}
         <a
           href="https://dev.twitch.tv/console/apps"
           target="_blank"

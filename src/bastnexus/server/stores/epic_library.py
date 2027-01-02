@@ -85,6 +85,7 @@ async def _look_up_new(
                 "title": answer.title,
                 "is_game": answer.is_game,
                 "windows_app": answer.windows_app,
+                "picture": answer.picture,
             }
             for record, answer in zip(batch, answers, strict=True)
             if isinstance(answer, epic.Item)
