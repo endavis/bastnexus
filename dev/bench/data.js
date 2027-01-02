@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798892978943,
+  "lastUpdate": 1798894485160,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -633,6 +633,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 5.226058803933456e-7",
             "extra": "mean: 2.194817280895289 usec\nrounds: 46971"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b0d3923ea94fba7b03f326dea4089c0d4464777d",
+          "message": "release: v0.1.0 (merges PR #32)\n\n* chore: update changelog for v0.1.0\n\n* chore: list each change once in the changelog for v0.1.0\n\nAlso drops the note about the template's sample code, which was never\nreleased.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T12:54:14Z",
+          "tree_id": "c3c39901209077dc8e9bf393f71dc58c4bae06f3",
+          "url": "https://github.com/endavis/bastnexus/commit/b0d3923ea94fba7b03f326dea4089c0d4464777d"
+        },
+        "date": 1798894484726,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2595024.092640942,
+            "unit": "iter/sec",
+            "range": "stddev: 5.5690266158804665e-8",
+            "extra": "mean: 385.3528770063577 nsec\nrounds: 192308"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 451121.6063359081,
+            "unit": "iter/sec",
+            "range": "stddev: 3.4794940276721316e-7",
+            "extra": "mean: 2.216697196399397 usec\nrounds: 47439"
           }
         ]
       }
