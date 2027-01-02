@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798846746866,
+  "lastUpdate": 1798890815285,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -481,6 +481,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.215618190247889e-7",
             "extra": "mean: 2.178691382467209 usec\nrounds: 47531"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "172e9d514ed2c26a40e27c06f2032c6bf35adb6b",
+          "message": "feat: show covers in the library (merges PR #25, addresses #24)\n\nfeat: show covers in the library (#24)\n\n- Fetch each cover from IGDB once, and serve it from the database\n- Show the library as a grid of covers, with a game's stores, details\n  and \"Fix match\" in a dialog\n- Give covers random addresses, so that nobody can test whether a\n  private account has a game\n\nAddresses #24\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T11:47:10Z",
+          "tree_id": "e3416e975ff001bf575135894cddd45dec5e1c17",
+          "url": "https://github.com/endavis/bastnexus/commit/172e9d514ed2c26a40e27c06f2032c6bf35adb6b"
+        },
+        "date": 1798890814650,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3204405.785190511,
+            "unit": "iter/sec",
+            "range": "stddev: 6.473110065715478e-8",
+            "extra": "mean: 312.07033910049785 nsec\nrounds: 189862"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 569455.6373432045,
+            "unit": "iter/sec",
+            "range": "stddev: 3.2505926382540597e-7",
+            "extra": "mean: 1.7560630441126204 usec\nrounds: 61798"
           }
         ]
       }
