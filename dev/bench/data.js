@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798891072292,
+  "lastUpdate": 1798892183215,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -557,6 +557,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.828550682867627e-7",
             "extra": "mean: 2.1732644446344564 usec\nrounds: 47554"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5d2f42cc3ff3155bfabc15e79a26c80eebde76b0",
+          "message": "feat: use store artwork when IGDB has no cover (merges PR #29, addresses #28)\n\nfeat: use store artwork when IGDB has no cover (#28)\n\nGames that IGDB doesn't know show the picture of their store: Steam's\nlibrary picture or else its wide one, and the box art from GOG or Epic.\nThis also gives every game a cover when IGDB isn't set up.\n\nAddresses #28\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T12:15:52Z",
+          "tree_id": "d8db6a1bc4f9e2448aadbc199154891dc482edb4",
+          "url": "https://github.com/endavis/bastnexus/commit/5d2f42cc3ff3155bfabc15e79a26c80eebde76b0"
+        },
+        "date": 1798892182793,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2493893.6825454957,
+            "unit": "iter/sec",
+            "range": "stddev: 6.329805794889808e-8",
+            "extra": "mean: 400.97940301100107 nsec\nrounds: 198808"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 441659.87330981443,
+            "unit": "iter/sec",
+            "range": "stddev: 4.4411434510454405e-7",
+            "extra": "mean: 2.2641857692571556 usec\nrounds: 47039"
           }
         ]
       }
