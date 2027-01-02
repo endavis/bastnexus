@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798892183215,
+  "lastUpdate": 1798892978943,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -595,6 +595,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 4.4411434510454405e-7",
             "extra": "mean: 2.2641857692571556 usec\nrounds: 47039"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "91c4f4bad126be4974dea67fe8cddb1c1706e7cc",
+          "message": "docs: explain how to install a release (merges PR #31, addresses #30)\n\ndocs: explain how to install a release (#30)\n\nAdds steps for Docker Compose and Helm, updates and backups, and what was\nlearned about starting Steam games on Linux.\n\nAddresses #30\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T12:29:05Z",
+          "tree_id": "e461252ea17493ee0f7ad6a7031eecc8a7a9af49",
+          "url": "https://github.com/endavis/bastnexus/commit/91c4f4bad126be4974dea67fe8cddb1c1706e7cc"
+        },
+        "date": 1798892978022,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2572014.3035060363,
+            "unit": "iter/sec",
+            "range": "stddev: 5.231215245402454e-8",
+            "extra": "mean: 388.8003261244901 nsec\nrounds: 191205"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 455618.7928282073,
+            "unit": "iter/sec",
+            "range": "stddev: 5.226058803933456e-7",
+            "extra": "mean: 2.194817280895289 usec\nrounds: 46971"
           }
         ]
       }
