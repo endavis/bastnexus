@@ -35,7 +35,7 @@ Your games sync in the background right away, and then every 6 hours. Choose **S
 
 ## Play
 
-**Play** opens Steam, which starts the game or offers to install it. BastNexus can't see whether the game started.
+**Play** opens Steam, which starts the game or offers to install it. BastNexus can't see whether the game started. After installing a game, choose **Play** again to start it. This works on Windows, and on Linux with the normal Steam client.
 
 Your browser asks for permission first. Chrome and Edge offer to remember your answer only if you open BastNexus over HTTPS, so over plain HTTP they ask every time.
 

@@ -539,7 +539,9 @@ Based on each project's README, and some docs, as of 2026-12-31. "Not described"
 
 **Decision point, reached 2027-01-01:** continue. Links, agent launches and store sync all worked on Windows with real accounts. The alternative was to stop and use VideoGameTrackarr.
 
-Linux links and Game Mode are tested once the Legion Go 2 dual-boots Bazzite or SteamOS. That doesn't block Phase 1. Until then, Linux support is unverified and shouldn't be advertised.
+**Tested 2027-01-02:** Steam links on Ubuntu 26.04 with the normal Steam client. Installed games start. For others, Steam offers to install the game, and Play has to be chosen again afterwards.
+
+Epic and GOG on Linux, Bazzite or SteamOS, and Game Mode are tested once the Legion Go 2 dual-boots. That doesn't block Phase 1. Until then, only Steam on desktop Linux may be advertised.
 
 **Phase 1: store library and launch (first release).** Sign-in, three-store sync, matching, library UI, store links, Compose and Helm, with a tested InfraFoundry package.
 
@@ -572,11 +574,10 @@ Phases 3 and 4 don't depend on each other and can be swapped.
 
 ### Still to verify
 
-- What IGDB uses as the ID of an Epic game. Until then, those are found by title.
 - How long a GOG sign-in keeps renewing when the server has been off for weeks.
 - **Two real PCs at once.** With games installed and the agent running on both, Play in each browser must start the game only on its own PC. Test before the Phase 2 agent is released.
 - Whether the agent can reliably bring a game to the front, Epic games especially.
-- Steam link behavior on Linux, where search results report inconsistencies. It works on Windows.
+- Steam links in Flatpak Steam, Bazzite and SteamOS. They work on Windows and with the normal client on Ubuntu 26.04.
 - Heroic's exact GOG `appName` value, assumed here to be the GOG product ID.
 - SteamGridDB's API terms and endpoints, seen only through third-party client libraries.
 - Which EmulatorJS cores need threads or BIOS files.
