@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798890815285,
+  "lastUpdate": 1798891072292,
   "repoUrl": "https://github.com/endavis/bastnexus",
   "entries": {
     "Benchmark": [
@@ -519,6 +519,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 3.2505926382540597e-7",
             "extra": "mean: 1.7560630441126204 usec\nrounds: 61798"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2acad739a593be9d8da41d5289a1033ccb43cd00",
+          "message": "fix: list Steam games with limited profile features (merges PR #27, addresses #26)\n\nfix: list Steam games with limited profile features (#26)\n\nSteam leaves out the games that its store marks \"Profile Features Limited\",\nand doesn't count them either, unless skip_unvetted_apps is false.\n\nAddresses #26\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbKnYxdyEq8PfnboYA\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T11:57:16Z",
+          "tree_id": "5a1956e9fe3a913101f0bee3e2e577c8eaa59562",
+          "url": "https://github.com/endavis/bastnexus/commit/2acad739a593be9d8da41d5289a1033ccb43cd00"
+        },
+        "date": 1798891071662,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2566561.882040681,
+            "unit": "iter/sec",
+            "range": "stddev: 5.233155334986212e-8",
+            "extra": "mean: 389.62629617365667 nsec\nrounds: 191608"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 460137.28447492287,
+            "unit": "iter/sec",
+            "range": "stddev: 1.828550682867627e-7",
+            "extra": "mean: 2.1732644446344564 usec\nrounds: 47554"
           }
         ]
       }
