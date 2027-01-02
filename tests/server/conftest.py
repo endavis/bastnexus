@@ -105,6 +105,8 @@ class FakeSteam:
     def __init__(self) -> None:
         self.libraries: dict[str, list[dict[str, Any]]] = {}
         self.hidden: set[str] = set()
+        self.limited: set[int] = set()
+        """Games with limited profile features, which Steam lists only when asked to."""
         self.answer: Callable[[], httpx2.Response] | None = None
         """Replaces the answer to every request for a library."""
         self.genuine: set[str] = set()
@@ -129,6 +131,8 @@ class FakeSteam:
         if query["steamid"] in self.hidden:
             return httpx2.Response(200, json={"response": {}})
         games = self.libraries.get(query["steamid"], [])
+        if query.get("skip_unvetted_apps") != "false":
+            games = [game for game in games if game["appid"] not in self.limited]
         return httpx2.Response(200, json={"response": {"game_count": len(games), "games": games}})
 
     def sign_in(self, url: str, steam_id: str) -> str:
